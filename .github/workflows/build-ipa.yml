@@ -2,10 +2,6 @@ name: Build SASUKE IPA
 on:
   push:
     branches: [main]
-    paths:
-      - 'sasuke-source.zip'
-      - 'sasuke.PNG'
-      - '.github/workflows/build-ipa.yml'
   workflow_dispatch:
 
 permissions:
