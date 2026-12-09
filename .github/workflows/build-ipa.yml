@@ -6,6 +6,7 @@ on:
     paths:
       - '*.zip'
       - 'Assets/**'
+      - 'sasuke.PNG'
       - '.github/workflows/build-ipa.yml'
 
 permissions:
@@ -47,6 +48,9 @@ jobs:
         run: |
           set -euo pipefail
           image="Assets/Reference/sasuke.PNG"
+          if [[ ! -f "$image" && -f "sasuke.PNG" ]]; then
+            image="sasuke.PNG"
+          fi
           if [[ -f "$image" ]]; then
             catalog="$(find . -type d -name '*.xcassets' -print -quit)"
             if [[ -z "$catalog" ]]; then
@@ -64,8 +68,10 @@ jobs:
             "info": {"author": "xcode", "version": 1}
           }
           JSON
+            echo "Installed background image from $image"
           else
-            echo "No optional background image found; continuing with source assets."
+            echo "::error::sasuke.PNG was not found in the repository."
+            exit 1
           fi
 
       - name: Build iOS app
