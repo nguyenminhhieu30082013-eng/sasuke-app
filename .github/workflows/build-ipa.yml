@@ -1,4 +1,5 @@
 name: Build SASUKE IPA
+# Rebuild requested: use 5013-3.2.14-source.zip
 
 on:
   push:
