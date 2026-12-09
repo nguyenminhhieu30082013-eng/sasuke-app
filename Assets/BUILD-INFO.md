@@ -1,1 +1,0 @@
-This folder contains SASUKE app build assets. The GitHub Actions workflow uses Assets/Reference/sasuke.PNG as the optional SasukeBackground image asset.
