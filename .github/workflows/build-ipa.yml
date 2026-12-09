@@ -26,9 +26,12 @@ jobs:
           test -f "$ZIP" || { echo "::error::Missing $ZIP in repository root"; exit 1; }
           mkdir -p source
           unzip -q "$ZIP" -d source
-          echo "Extracted source files:"
-          find source -maxdepth 5 \\( -name '*.xcodeproj' -o -name '*.xcworkspace' -o -name 'Package.swift' \\) -print
-          if ! find source \\( -name '*.xcodeproj' -o -name '*.xcworkspace' \\) -print -quit | grep -q .; then
+          echo "Xcode projects and workspaces:"
+          find source -name '*.xcodeproj' -print
+          find source -name '*.xcworkspace' -print
+          PROJECT=$(find source -name '*.xcodeproj' -print -quit)
+          WORKSPACE=$(find source -name '*.xcworkspace' -print -quit)
+          if [ -z "$PROJECT" ] && [ -z "$WORKSPACE" ]; then
             echo "::error::No Xcode project or workspace found in ZIP."
             exit 1
           fi
