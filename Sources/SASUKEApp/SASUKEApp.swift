@@ -273,6 +273,8 @@ struct SharinganToggle: View {
         .shadow(color: isOn ? Color.sharRed.opacity(0.55) : .clear, radius: 8)
         .animation(.spring(response: 0.55, dampingFraction: 0.6), value: isOn)
         .contentShape(Capsule())
+        // Khi toggle chỉ là phần hiển thị bên trong FeatCard, để tap truyền tới card cha.
+        .allowsHitTesting(interactive)
         .onTapGesture { if interactive { isOn.toggle() } }
     }
 }
