@@ -287,7 +287,7 @@ struct BackgroundView: View {
     var body: some View {
         GeometryReader { g in
             ZStack {
-                if UIImage(named: "background") != nil {
+                if (UIImage(named: "sasuke") ?? UIImage(named: "background")) != nil {
                     Image(uiImage: UIImage(named: "sasuke") ?? UIImage(named: "background")!).resizable().scaledToFill()
                         .frame(width: g.size.width, height: g.size.height, alignment: .top).clipped()
                 } else {
