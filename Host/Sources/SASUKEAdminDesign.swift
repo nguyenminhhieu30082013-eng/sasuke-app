@@ -248,10 +248,10 @@ struct HeaderEye: View {
                 }
             }
             SharinganView()
-                .frame(width: 48, height: 48)
+                .frame(width: 60, height: 60)
                 .overlay(Circle().stroke(Color.neon.opacity(0.55), lineWidth: 3).padding(-3))
         }
-        .frame(width: 48, height: 48)
+        .frame(width: 60, height: 60)
     }
 }
 
@@ -358,11 +358,11 @@ struct KeyTimeView: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { tl in
             VStack(spacing: 6) {
-                Text("✦ KEY TIME").font(.system(size: 11, weight: .bold)).kerning(2.5).foregroundColor(.neonSoft)
+                Text("✦ KEY TIME").font(.system(size: 12, weight: .bold)).kerning(2.5).foregroundColor(.neonSoft)
                 Text(app.remainingText(now: tl.date))
-                    .font(.system(size: 19, weight: .heavy, design: .rounded)).monospacedDigit()
+                    .font(.system(size: 23, weight: .heavy, design: .rounded)).monospacedDigit()
                     .foregroundColor(.white).shadow(color: Color.neon.opacity(0.7), radius: 6)
-                Image(systemName: "crown.fill").font(.system(size: 18))
+                Image(systemName: "crown.fill").font(.system(size: 20))
                     .foregroundColor(Color(red: 0.96, green: 0.45, blue: 0.71))
                     .shadow(color: Color(red: 0.93, green: 0.28, blue: 0.6), radius: 6)
                     .offset(y: bob ? -3 : 0)
@@ -379,9 +379,9 @@ struct HeaderCard: View {
         HStack(spacing: 12) {
             HeaderEye()
             VStack(alignment: .leading, spacing: 2) {
-                ShimmerText(text: "SASUKE", size: 25)
-                Text("ADMIN").font(.system(size: 11, weight: .bold)).kerning(4).foregroundColor(.subText)
-                Text("𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽").font(.custom("Kaushan Script", size: 16))
+                ShimmerText(text: "SASUKE", size: 31)
+                Text("ADMIN").font(.system(size: 13, weight: .bold)).kerning(4).foregroundColor(.subText)
+                Text("𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽").font(.custom("Kaushan Script", size: 18))
                     .foregroundColor(Color(red: 0.94, green: 0.89, blue: 1)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .offset(x: app.glitch ? 3 : 0)
@@ -392,7 +392,7 @@ struct HeaderCard: View {
                 .frame(width: 1)
             KeyTimeView()
         }
-        .padding(.horizontal, 16).padding(.vertical, 14)
+        .padding(.horizontal, 18).padding(.vertical, 18)
         .glass()
     }
 }
@@ -412,10 +412,10 @@ struct TabPill: View {
                             .shadow(color: Color.neon.opacity(0.6), radius: 8)
                             .matchedGeometryEffect(id: "ind", in: ns)
                     }
-                    Text(names[i]).font(.system(size: 12, weight: .bold)).kerning(1)
+                    Text(names[i]).font(.system(size: 13, weight: .bold)).kerning(1)
                         .foregroundColor(app.tab == i ? .white : .subText)
                 }
-                .frame(maxWidth: .infinity).frame(height: 30)
+                .frame(maxWidth: .infinity).frame(height: 36)
                 .contentShape(Rectangle())
                 .onTapGesture {
                     withAnimation(.spring(response: 0.5, dampingFraction: 0.65)) { app.tab = i }
@@ -423,7 +423,7 @@ struct TabPill: View {
                 }
             }
         }
-        .padding(4).frame(width: 190)
+        .padding(5).frame(width: 205)
         .background(Capsule().fill(Color.black.opacity(0.4)))
         .overlay(Capsule().stroke(Color.neon.opacity(0.45), lineWidth: 1))
         .shadow(color: Color.neon.opacity(0.35), radius: 8)
@@ -509,7 +509,7 @@ struct FeatCard: View {
             Spacer(minLength: 0)
             SharinganToggle(isOn: $isOn, interactive: false)
         }
-        .padding(.horizontal, 16).padding(.vertical, 14)
+        .padding(.horizontal, 18).padding(.vertical, 16)
         .glass()
         .contentShape(Rectangle())
         .onTapGesture {
@@ -547,35 +547,35 @@ struct HomePage: View {
         VStack(alignment: .leading, spacing: 12) {
             // Chào mừng (khung kính như khung tên app)
             VStack(alignment: .leading, spacing: 4) {
-                Text("CHÀO MỪNG TRỞ LẠI").font(.system(size: 12, weight: .bold)).kerning(5).foregroundColor(.neonSoft)
+                Text("CHÀO MỪNG TRỞ LẠI").font(.system(size: 13, weight: .bold)).kerning(5).foregroundColor(.neonSoft)
                 Rectangle().fill(LinearGradient(colors: [.neon, .clear], startPoint: .leading, endPoint: .trailing)).frame(height: 2)
-                Text("Sẵn sàng khám phá?").font(.custom("Kaushan Script", size: 28)).foregroundColor(.white)
+                Text("Sẵn sàng khám phá?").font(.custom("Kaushan Script", size: 32)).foregroundColor(.white)
                     .shadow(color: Color.neon.opacity(0.7), radius: 8).padding(.top, 4)
                 Text("Quản lý và tùy chỉnh trải nghiệm ứng dụng SASUKE.")
-                    .font(.system(size: 14)).foregroundColor(.subText)
+                    .font(.system(size: 15)).foregroundColor(.subText)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 18).padding(.vertical, 14)
+            .padding(.horizontal, 20).padding(.vertical, 18)
             .glass()
 
-            Spacer().frame(height: 30)
+            Spacer().frame(height: 44)
 
             // Xác thực
             HStack(spacing: 14) {
                 Image(systemName: "lock.shield.fill").font(.system(size: 24)).foregroundColor(.white)
-                    .frame(width: 52, height: 52)
-                    .background(RoundedRectangle(cornerRadius: 16).fill(Color.neonDeep.opacity(0.45)))
+                    .frame(width: 60, height: 60)
+                    .background(RoundedRectangle(cornerRadius: 18).fill(Color.neonDeep.opacity(0.45)))
                     .shadow(color: Color.neon.opacity(0.6), radius: 10)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("XÁC THỰC THÀNH CÔNG").font(.system(size: 16, weight: .bold))
-                    Text("Phiên truy cập đã được mở").font(.system(size: 14)).foregroundColor(.subText)
+                    Text("XÁC THỰC THÀNH CÔNG").font(.system(size: 17, weight: .bold))
+                    Text("Phiên truy cập đã được mở").font(.system(size: 15)).foregroundColor(.subText)
                 }
                 Spacer(minLength: 0)
                 Circle().fill(Color.okGreen).frame(width: 12, height: 12)
                     .shadow(color: .okGreen, radius: 6).opacity(dotOn ? 1 : 0.35)
                     .animation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: dotOn)
             }
-            .padding(.horizontal, 16).padding(.vertical, 14).glass()
+            .padding(.horizontal, 18).padding(.vertical, 18).glass()
             .onAppear { dotOn = true }
 
             SectionDivider(title: "◆ CHỨC NĂNG ◆")
@@ -778,8 +778,8 @@ struct SASUKEAdminDesignView: View {
             BackgroundView()
             if app.particles { ParticlesView() }
 
-            VStack(spacing: 12) {
-                HeaderCard().padding(.horizontal, 16)
+            VStack(spacing: 14) {
+                HeaderCard().padding(.horizontal, 18)
                 if app.page == .home { TabPill().transition(.move(edge: .top).combined(with: .opacity)) }
 
                 ScrollView(showsIndicators: false) {
@@ -793,7 +793,7 @@ struct SASUKEAdminDesignView: View {
                     }
                     .id(app.page)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .padding(.horizontal, 16).padding(.bottom, 20)
+                    .padding(.horizontal, 18).padding(.bottom, 20)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { BottomBar() }
