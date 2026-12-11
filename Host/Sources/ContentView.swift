@@ -746,7 +746,7 @@ private struct KeyExpiryCountdown: View {
     }
 }
 
-struct SASUKEHomeView: View {
+private struct SASUKEHomeViewLegacy: View {
     let keyExpiry: Date?
     let onLogout: () -> Void
     @State private var selectedTab: SASUKETab = .functions
@@ -1519,5 +1519,35 @@ private struct RepositoryFilesView: View {
             }
         }
         .tint(purple)
+    }
+}
+
+
+// Giao diện Build #86 được nhúng sau khi KEY đã được Worker xác thực.
+// Các sheet vẫn được trình bày tại file này để giữ nguyên các màn hình hiện có.
+struct SASUKEHomeView: View {
+    let keyExpiry: Date?
+    let onLogout: () -> Void
+    @State private var showingPatchCenter = false
+    @State private var showingRepositoryFiles = false
+    @State private var showingOfflineLibrary = false
+
+    var body: some View {
+        SASUKEAdminDesignView(
+            keyExpiry: keyExpiry,
+            onLogout: onLogout,
+            onOpenPatchCenter: { showingPatchCenter = true },
+            onOpenRepositoryFiles: { showingRepositoryFiles = true },
+            onOpenOfflineLibrary: { showingOfflineLibrary = true }
+        )
+        .sheet(isPresented: $showingPatchCenter) {
+            PatchCoreManagerView().preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showingRepositoryFiles) {
+            RepositoryFilesView().preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showingOfflineLibrary) {
+            SASUKEOfflineLibraryView().preferredColorScheme(.dark)
+        }
     }
 }
