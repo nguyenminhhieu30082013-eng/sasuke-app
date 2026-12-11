@@ -38,6 +38,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: SASUKE
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/SASUKEApp/worse_query-main/worse_query-Bridging-Header.h
     dependencies:
       - package: PatchCore
         product: PatchCore
