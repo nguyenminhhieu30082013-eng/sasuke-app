@@ -21,6 +21,9 @@ targets:
         excludes:
           - "**/*.entitlements"
           - "**/*-Bridging-Header.h"
+          - "**/*.xcodeproj/**"
+          - "**/*.xcworkspace/**"
+          - "**/xcuserdata/**"
       - path: Sources/SASUKEApp/KeyAuthGate.swift
       - path: Sources/SASUKEApp/SASUKEApp.swift
       - path: Sources/SASUKEApp/WQFilesSafeManager.swift
@@ -34,8 +37,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: SASUKE
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        SWIFT_OBJC_BRIDGING_HEADER: Sources/SASUKEApp/worse_query-main/worse_query/worse_query-Bridging-Header.h
-        CODE_SIGN_ENTITLEMENTS: Sources/SASUKEApp/worse_query-main/worse_query/worse_query.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/SASUKEApp/worse_query-main/worse_query-Bridging-Header.h
+        CODE_SIGN_ENTITLEMENTS: Sources/SASUKEApp/worse_query-main/worse_query.entitlements
     dependencies:
       - package: PatchCore
         product: PatchCore
