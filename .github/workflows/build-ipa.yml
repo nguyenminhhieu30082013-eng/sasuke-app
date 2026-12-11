@@ -47,7 +47,7 @@ jobs:
           SWIFT
           # Fix the 5013 initializer: retain the URL on the file handle wrapper.
           sed -n '24,50p' "$FILE_IO"
-          python3 -c 'import os,pathlib,re; p=pathlib.Path(os.environ["FILE_IO"]); s=p.read_text(); a=s.index("public final class PatchFileInput"); b=s.index("deinit",a); part=s[a:b]; pattern=r"(public init\\([^{}]*\\)\\s*throws\\s*\\{)"; part2,n=re.subn(pattern,lambda m:m.group(1)+"\\n        self.url = url",part,count=1,flags=re.S); assert n==1, "Could not locate PatchFileInput throwing initializer"; p.write_text(s[:a]+part2+s[b:])'
+          python3 -c 'import os,pathlib,re; p=pathlib.Path(os.environ["FILE_IO"]); s=p.read_text(); a=s.index("public final class PatchFileInput"); b=s.index("deinit",a); part=s[a:b]; pattern=r"(public init\([^{}]*\)\s*throws\s*\{)"; part2,n=re.subn(pattern,lambda m:m.group(1)+chr(10)+"        self.url = url",part,count=1,flags=re.S); assert n==1, "Could not locate PatchFileInput throwing initializer"; p.write_text(s[:a]+part2+s[b:])'
           grep -n -A8 'public init(url: URL)' "$FILE_IO"
           grep -n 'fileMode(of:' "$FILE_IO"
           test -f "$PACKAGE_DIR/Package.swift" || { echo "::error::Package.swift not found in 5013 archive"; exit 1; }
