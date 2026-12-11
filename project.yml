@@ -17,10 +17,6 @@ targets:
     sources:
       - path: Sources/SASUKEApp/KeyAuthGate.swift
       - path: Sources/SASUKEApp/SASUKEApp.swift
-    info:
-      properties:
-        CFBundleDisplayName: SASUKE
-        UILaunchScreen: {}
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tinhbatluc.sasuke
@@ -28,6 +24,8 @@ targets:
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: SASUKE
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
     dependencies:
       - package: PatchCore
         product: PatchCore
