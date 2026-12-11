@@ -979,7 +979,7 @@ struct RootView: View {
                     Group {
                         switch app.page {
                         case .home:     HomePage()
-                        case .files:    WQFilesSafeManager()
+                        case .files:    SASUKEFilesHub()
                         case .settings: SettingsPage()
                         case .account:  AccountPage()
                         case .help:     HelpPage()
