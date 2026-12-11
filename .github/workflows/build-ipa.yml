@@ -47,7 +47,7 @@ jobs:
           SWIFT
           # Fix the 5013 initializer: retain the URL on the file handle wrapper.
           sed -n '24,50p' "$FILE_IO"
-          python3 -c 'import os,pathlib; p=pathlib.Path(os.environ["FILE_IO"]); s=p.read_text(); needle="public init(url: URL, followSymlinks: Bool = false) throws {"; assert s.count(needle)==1, "Expected one exact PatchFileInput initializer"; s=s.replace(needle,needle+chr(10)+"        self.url = url",1); p.write_text(s)'
+          python3 -c 'import os,pathlib; p=pathlib.Path(os.environ["FILE_IO"]); lines=p.read_text().splitlines(); hits=[i for i,line in enumerate(lines) if "public init(url:" in line]; assert len(hits)==1, "Expected one PatchFileInput initializer line, found "+str(len(hits)); lines.insert(hits[0]+1,"        self.url = url"); p.write_text("\n".join(lines)+"\n")'
           grep -n -A8 'public init(url: URL)' "$FILE_IO"
           grep -n 'fileMode(of:' "$FILE_IO"
           test -f "$PACKAGE_DIR/Package.swift" || { echo "::error::Package.swift not found in 5013 archive"; exit 1; }
