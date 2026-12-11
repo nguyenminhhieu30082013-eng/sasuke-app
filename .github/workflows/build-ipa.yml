@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/build-ipa.yml'
       - '5013-patch-core-ios16-27.3.zip'
+      - 'Host/**'
   workflow_dispatch:
 
 permissions:
@@ -19,48 +20,47 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Verify and inspect 5013 source archive
+      - name: Verify and test the original 5013 package
         shell: bash
         run: |
           set -euo pipefail
           ZIP="5013-patch-core-ios16-27.3.zip"
           test -s "$ZIP" || { echo "::error::Missing or empty $ZIP"; exit 1; }
-          echo "Archive metadata:"
-          /usr/bin/file "$ZIP"
+          shasum -a 256 "$ZIP" | tee 5013-source-sha256.txt
           /usr/bin/unzip -t "$ZIP"
           mkdir -p source
           unzip -q "$ZIP" -d source
-          echo "Archive file tree:"
-          find source -maxdepth 5 -type f | sort | head -400
-          PROJECT="$(find source -name '*.xcodeproj' -print -quit)"
-          WORKSPACE="$(find source -name '*.xcworkspace' -print -quit)"
-          if [[ -z "$PROJECT" && -z "$WORKSPACE" ]]; then
-            echo "::error::5013 archive has no .xcodeproj or .xcworkspace; cannot produce an IPA until it is integrated into an Xcode project."
-            exit 1
-          fi
-          if [[ -n "$WORKSPACE" ]]; then
-            echo "BUILD_CONTAINER=-workspace" >> "$GITHUB_ENV"
-            echo "BUILD_PATH=$WORKSPACE" >> "$GITHUB_ENV"
-          else
-            echo "BUILD_CONTAINER=-project" >> "$GITHUB_ENV"
-            echo "BUILD_PATH=$PROJECT" >> "$GITHUB_ENV"
-          fi
+          PACKAGE_DIR="source/5013-patch-core"
+          test -f "$PACKAGE_DIR/Package.swift" || { echo "::error::Package.swift not found in 5013 archive"; exit 1; }
+          echo "----- 5013 Package.swift -----"
+          cat "$PACKAGE_DIR/Package.swift"
+          echo "----- 5013 README.md -----"
+          cat "$PACKAGE_DIR/README.md"
+          echo "----- Public API declarations -----"
+          grep -R -nE '^[[:space:]]*public (struct|enum|class|protocol|func|var|let|typealias)' "$PACKAGE_DIR/Sources" || true
+          cd "$PACKAGE_DIR"
+          swift package dump-package > ../../package.json
+          swift test
+          cd ../..
+          echo "5013 package tests passed."
 
-      - name: Select scheme
+      - name: Generate Xcode host project
         shell: bash
         run: |
           set -euo pipefail
-          xcodebuild $BUILD_CONTAINER "$BUILD_PATH" -list -json > schemes.json
-          cat schemes.json
-          SCHEME="$(/usr/bin/python3 -c 'import json; d=json.load(open("schemes.json")); print((d.get("workspace",{}).get("schemes") or d.get("project",{}).get("schemes") or [""])[0])')"
-          test -n "$SCHEME" || { echo "::error::No build scheme found"; exit 1; }
-          echo "BUILD_SCHEME=$SCHEME" >> "$GITHUB_ENV"
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen --version
+          test -f Host/project.yml
+          test -f Host/Sources/SASUKEApp.swift
+          test -f Host/Sources/ContentView.swift
+          xcodegen generate --spec Host/project.yml
+          xcodebuild -resolvePackageDependencies -project Host/SASUKE.xcodeproj
 
       - name: Build unsigned app for iOS 16+
         shell: bash
         run: |
           set -euo pipefail
-          xcodebuild $BUILD_CONTAINER "$BUILD_PATH" -scheme "$BUILD_SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath "$PWD/build/SASUKE.xcarchive" IPHONEOS_DEPLOYMENT_TARGET=16.0 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
+          xcodebuild -project Host/SASUKE.xcodeproj -scheme SASUKE -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath "$PWD/build/SASUKE.xcarchive" IPHONEOS_DEPLOYMENT_TARGET=16.0 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
 
       - name: Package unsigned IPA
         shell: bash
@@ -79,4 +79,14 @@ jobs:
           name: SASUKE-IPA-5013-unsigned
           path: SASUKE-unsigned.ipa
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload source verification report
+        uses: actions/upload-artifact@v4
+        with:
+          name: SASUKE-5013-source-report
+          path: |
+            5013-source-sha256.txt
+            package.json
+          if-no-files-found: warn
           retention-days: 14
