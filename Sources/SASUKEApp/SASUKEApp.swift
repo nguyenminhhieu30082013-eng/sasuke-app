@@ -539,40 +539,44 @@ struct SectionDivider: View {
     }
 }
 
+struct WelcomeBanner: View {
+    var body: some View {
+        ZStack(alignment: .leading) {
+                        GeometryReader { geo in
+                            if let url = Bundle.main.url(forResource: "sasuke", withExtension: "PNG"),
+                               let image = UIImage(contentsOfFile: url.path) {
+                                Image(uiImage: image).resizable().scaledToFill()
+                                    .frame(width: geo.size.width, height: geo.size.height).clipped()
+                            } else if let image = UIImage(named: "sasuke") ?? UIImage(named: "background") {
+                                Image(uiImage: image).resizable().scaledToFill()
+                                    .frame(width: geo.size.width, height: geo.size.height).clipped()
+                            } else {
+                                LinearGradient(colors: [.neonDeep, Color.black], startPoint: .topLeading, endPoint: .bottomTrailing)
+                            }
+                        }
+                        LinearGradient(colors: [Color.black.opacity(0.18), Color.black.opacity(0.78)], startPoint: .top, endPoint: .bottom)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("CHÀO MỪNG TRỞ LẠI").font(.system(size: 12, weight: .heavy)).kerning(3).foregroundColor(.neonSoft)
+                            Text("Sẵn sàng khám phá?").font(.custom("Kaushan Script", size: 29))
+                                .foregroundColor(.white).shadow(color: Color.neon.opacity(0.9), radius: 9)
+                            Text("Quản lý và tùy chỉnh trải nghiệm ứng dụng SASUKE.")
+                                .font(.system(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.92))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }.padding(18)
+                    }
+                    .frame(height: 150)
+                    .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
+                    .overlay(GlowBorder(radius: 25))
+                    .shadow(color: Color.neonDeep.opacity(0.5), radius: 14)
+    }
+}
+
 struct HomePage: View {
     @EnvironmentObject var app: AppState
     @State private var dotOn = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            ZStack(alignment: .leading) {
-                GeometryReader { geo in
-                    if let url = Bundle.main.url(forResource: "sasuke", withExtension: "PNG"),
-                       let image = UIImage(contentsOfFile: url.path) {
-                        Image(uiImage: image).resizable().scaledToFill()
-                            .frame(width: geo.size.width, height: geo.size.height).clipped()
-                    } else if let image = UIImage(named: "sasuke") ?? UIImage(named: "background") {
-                        Image(uiImage: image).resizable().scaledToFill()
-                            .frame(width: geo.size.width, height: geo.size.height).clipped()
-                    } else {
-                        LinearGradient(colors: [.neonDeep, Color.black], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    }
-                }
-                LinearGradient(colors: [Color.black.opacity(0.18), Color.black.opacity(0.78)], startPoint: .top, endPoint: .bottom)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("CHÀO MỪNG TRỞ LẠI").font(.system(size: 12, weight: .heavy)).kerning(3).foregroundColor(.neonSoft)
-                    Text("Sẵn sàng khám phá?").font(.custom("Kaushan Script", size: 29))
-                        .foregroundColor(.white).shadow(color: Color.neon.opacity(0.9), radius: 9)
-                    Text("Quản lý và tùy chỉnh trải nghiệm ứng dụng SASUKE.")
-                        .font(.system(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.92))
-                        .fixedSize(horizontal: false, vertical: true)
-                }.padding(18)
-            }
-            .frame(height: 150)
-            .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
-            .overlay(GlowBorder(radius: 25))
-            .shadow(color: Color.neonDeep.opacity(0.5), radius: 14)
-
             HStack(spacing: 13) {
                 ZStack {
                     Circle().fill(Color.neonDeep.opacity(0.35)).frame(width: 54, height: 54)
@@ -837,6 +841,7 @@ struct RootView: View {
 
             VStack(spacing: 12) {
                 HeaderCard().padding(.horizontal, 16)
+                WelcomeBanner().padding(.horizontal, 16)
                 TabPill().frame(maxWidth: .infinity)
                 
 
