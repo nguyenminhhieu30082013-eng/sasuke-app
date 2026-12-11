@@ -72,7 +72,7 @@ struct WQFilesSafeManager: View {
             .padding(14)
             .glass()
         }
-        .onAppear(perform: reload)
+        .onAppear { copyBundledLocalizationIfAvailable(); reload() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             importResult(result)
         }
@@ -104,6 +104,18 @@ struct WQFilesSafeManager: View {
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Đóng") { previewURL = nil } } }
             }
             .preferredColorScheme(.dark)
+        }
+    }
+
+    private func copyBundledLocalizationIfAvailable() {
+        guard let bundled = Bundle.main.url(forResource: "Localizable", withExtension: "strings") else { return }
+        let destination = root.appendingPathComponent("Localizable.strings")
+        guard !fm.fileExists(atPath: destination.path) else { return }
+        do {
+            try fm.createDirectory(at: root, withIntermediateDirectories: true)
+            try fm.copyItem(at: bundled, to: destination)
+        } catch {
+            alertText = "Không thể đưa Localizable.strings vào Kho tệp: \\(error.localizedDescription)"
         }
     }
 
