@@ -3,7 +3,7 @@ import Darwin
 
 // MARK: - Error Type
 
-public enum WQAccessError: LocalizedError, Equatable {
+public enum WQAccessError: LocalizedError, Equatable, Sendable {
     case operationFailed(String)
     case cancelled
     case fullScanDeclined
@@ -23,12 +23,19 @@ public enum WQAccessError: LocalizedError, Equatable {
 // MARK: - Swift Mirror Types for C Enums & Structs
 
 public enum WQSwiftTreeCountState: Int, Sendable {
-    case exact = 0
-    case limited = 1
-    case unreadable = 2
+    case exact
+    case limited
+    case unreadable
 
     public init(cValue: WQTreeCountState) {
-        self = WQSwiftTreeCountState(rawValue: cValue.rawValue) ?? .unreadable
+        switch cValue {
+        case WQTreeCountExact:
+            self = .exact
+        case WQTreeCountLimited:
+            self = .limited
+        default:
+            self = .unreadable
+        }
     }
 }
 
@@ -59,20 +66,29 @@ public struct WQSwiftTreeCount: Equatable, Sendable {
 }
 
 public enum WQSwiftMeasureResult: Int, Sendable {
-    case missing = 0
-    case known = 1
-    case limited = 2
-    case cancelled = 3
+    case missing
+    case known
+    case limited
+    case cancelled
 
     public init(cValue: WQMeasureResult) {
-        self = WQSwiftMeasureResult(rawValue: cValue.rawValue) ?? .limited
+        switch cValue {
+        case WQMeasureResultMissing:
+            self = .missing
+        case WQMeasureResultKnown:
+            self = .known
+        case WQMeasureResultCancelled:
+            self = .cancelled
+        default:
+            self = .limited
+        }
     }
 }
 
 public typealias WQFileVersion = [String: NSNumber]
 public typealias WQItemIdentity = [String: NSNumber]
 
-// MARK: - Complete & Faithful Swift Wrapper for WQAccess.h
+// MARK: - Swift Wrapper for WQAccess.h
 
 public enum WQAccess {
 
@@ -102,12 +118,8 @@ public enum WQAccess {
 
     // MARK: Logging & App Group
 
-    public static func log(_ format: String, _ args: CVarArg...) {
-        withVaList(args) { vaList in
-            // Gọi wq_log trực tiếp với format an toàn
-            let formatted = NSString(format: format, arguments: vaList) as String
-            wq_log("%@", formatted)
-        }
+    public static func log(_ message: String) {
+        wq_log("%@", message)
     }
 
     public static func logText() -> String {
@@ -280,8 +292,6 @@ public enum WQAccess {
         }
     }
 
-    /// Trả về `true` nếu đã thay thế regular file tại `path`;
-    /// trả về `false` nếu `path` không có regular file (không tồn tại / thư mục / link) và không có lỗi.
     public static func replaceFileFrom(path: String, source: String) throws -> Bool {
         var replaceable: ObjCBool = false
         var errorMessage: NSString?
@@ -601,9 +611,9 @@ public enum WQAccess {
 
     public static func purgeContentsKeepingMetadata(dir: String) throws -> UInt64 {
         var freedBytes: UInt64 = 0
-        try executeBool(defaultError: "Không thể dọn dẹp nội dung giữ metadata trong '\(dir)'.") { errPtr in
-            _ = errPtr
-            return wq_purge_contents_keeping_metadata(dir, &freedBytes)
+        let ok = wq_purge_contents_keeping_metadata(dir, &freedBytes)
+        if !ok {
+            throw WQAccessError.operationFailed("Không thể dọn dẹp nội dung giữ metadata trong '\(dir)'.")
         }
         return freedBytes
     }
