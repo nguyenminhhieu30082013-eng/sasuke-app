@@ -1,0 +1,65 @@
+name: Build SASUKE IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "source-sasuke-app.zip"
+      - "project.yml"
+      - "Sources/**"
+      - ".github/workflows/build-ipa.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify and unpack source-sasuke-app.zip
+        run: |
+          test -s source-sasuke-app.zip
+          mkdir -p Vendor
+          unzip -q source-sasuke-app.zip -d Vendor
+          test -f Vendor/5013-patch-core/Package.swift
+          mv Vendor/5013-patch-core PatchCore
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Resolve Swift packages
+        run: xcodebuild -resolvePackageDependencies -project SASUKE.xcodeproj -scheme SASUKE
+
+      - name: Build iOS app
+        run: |
+          xcodebuild \
+            -project SASUKE.xcodeproj \
+            -scheme SASUKE \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/SASUKE.app"
+          test -d "$APP_PATH"
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          (cd build && zip -qr SASUKE-unsigned.ipa Payload)
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: SASUKE-unsigned-IPA
+          path: build/SASUKE-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
