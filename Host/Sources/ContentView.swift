@@ -18,6 +18,7 @@
 
 import SwiftUI
 import UIKit
+import Security
 
 // MARK: - Màu sắc
 extension Color {
@@ -53,20 +54,9 @@ final class AppState: ObservableObject {
     @Published var glitch = false
     @Published var awakeStart: Date = .distantPast
 
-    // KEY TIME (demo: tự đếm ngược 24 giờ, lưu lại)
-    let expiry: Date
+    // KEY TIME lấy từ thời hạn phiên xác thực thật của máy chủ.
+    @Published var expiry: Date = .distantPast
     private var toastWork: DispatchWorkItem?
-
-    init() {
-        let saved = UserDefaults.standard.double(forKey: "sk_exp")
-        if saved > Date().timeIntervalSince1970 {
-            expiry = Date(timeIntervalSince1970: saved)
-        } else {
-            let e = Date().addingTimeInterval(86_400)
-            UserDefaults.standard.set(e.timeIntervalSince1970, forKey: "sk_exp")
-            expiry = e
-        }
-    }
 
     func remainingText(now: Date) -> String {
         let l = Int(expiry.timeIntervalSince(now))
@@ -726,9 +716,232 @@ struct BottomBar: View {
     }
 }
 
+
+// MARK: - Xác thực API Key Tịnh Bất Lực
+private enum SASUKEKeychain {
+    private static let service = "com.sasuke.key-auth"
+
+    static func read(_ account: String) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    static func write(_ value: String, account: String) {
+        let key = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ] as [String: Any]
+        let data = Data(value.utf8)
+        let update = [kSecValueData as String: data]
+        if SecItemUpdate(key as CFDictionary, update as CFDictionary) == errSecItemNotFound {
+            var insert = key
+            insert[kSecValueData as String] = data
+            insert[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(insert as CFDictionary, nil)
+        }
+    }
+
+    static func remove(_ account: String) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+}
+
+@MainActor
+final class SASUKEKeyAuth: ObservableObject {
+    @Published var isChecking = true
+    @Published var isAuthenticated = false
+    @Published var keyInput = ""
+    @Published var message: String?
+    @Published var isWorking = false
+    @Published var expiresAt: Date?
+
+    private let verifyURL = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/api/native/verify")!
+    private var didStart = false
+
+    private struct VerifyResponse: Decodable {
+        let ok: Bool
+        let message: String?
+        let token: String?
+        let expiresAt: Double?
+    }
+
+    func startIfNeeded() {
+        guard !didStart else { return }
+        didStart = true
+        Task { await restoreOrRequireKey() }
+    }
+
+    private func deviceIdentifier() -> String {
+        if let saved = SASUKEKeychain.read("device-id"), saved.range(of: "^[a-f0-9]{48}$", options: .regularExpression) != nil {
+            return saved
+        }
+        var bytes = [UInt8](repeating: 0, count: 24)
+        let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+        let generated: String
+        if status == errSecSuccess {
+            generated = bytes.map { String(format: "%02x", $0) }.joined()
+        } else {
+            generated = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+                + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+                + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        }
+        SASUKEKeychain.write(generated, account: "device-id")
+        return generated
+    }
+
+    private func requestVerification(for key: String) async throws -> VerifyResponse {
+        var request = URLRequest(url: verifyURL)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 20
+        request.httpBody = try JSONSerialization.data(withJSONObject: [
+            "key": key,
+            "deviceId": deviceIdentifier()
+        ])
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw NSError(domain: "SASUKEKeyAuth", code: -1,
+                          userInfo: [NSLocalizedDescriptionKey: "Phản hồi máy chủ không hợp lệ."])
+        }
+        let decoded = try JSONDecoder().decode(VerifyResponse.self, from: data)
+        guard (200..<300).contains(http.statusCode), decoded.ok,
+              let token = decoded.token, !token.isEmpty,
+              let milliseconds = decoded.expiresAt else {
+            throw NSError(domain: "SASUKEKeyAuth", code: http.statusCode,
+                          userInfo: [NSLocalizedDescriptionKey: decoded.message ?? "Không thể xác thực KEY."])
+        }
+        SASUKEKeychain.write(token, account: "session-token")
+        SASUKEKeychain.write(key, account: "verified-key")
+        let expiry = Date(timeIntervalSince1970: milliseconds / 1000)
+        UserDefaults.standard.set(expiry.timeIntervalSince1970, forKey: "sasuke.key.session-expiry")
+        return decoded
+    }
+
+    private func restoreOrRequireKey() async {
+        let savedKey = SASUKEKeychain.read("verified-key")
+        if let savedKey, !savedKey.isEmpty {
+            do {
+                let response = try await requestVerification(for: savedKey)
+                expiresAt = response.expiresAt.map { Date(timeIntervalSince1970: $0 / 1000) }
+                isAuthenticated = true
+                message = nil
+            } catch {
+                let code = (error as NSError).code
+                if code == 401 || code == 403 {
+                    SASUKEKeychain.remove("verified-key")
+                    SASUKEKeychain.remove("session-token")
+                    expiresAt = nil
+                }
+                message = error.localizedDescription
+            }
+        }
+        isChecking = false
+    }
+
+    func activate() async {
+        let key = keyInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else {
+            message = "Vui lòng nhập API KEY."
+            return
+        }
+        isWorking = true
+        message = "Đang kết nối máy chủ xác thực..."
+        defer { isWorking = false }
+        do {
+            let response = try await requestVerification(for: key)
+            expiresAt = response.expiresAt.map { Date(timeIntervalSince1970: $0 / 1000) }
+            isAuthenticated = true
+            message = nil
+            keyInput = ""
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+}
+
+private struct SASUKEKeyGateView: View {
+    @ObservedObject var auth: SASUKEKeyAuth
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.025, green: 0.005, blue: 0.06).ignoresSafeArea()
+            RadialGradient(colors: [Color.neonDeep.opacity(0.55), .clear],
+                           center: .center, startRadius: 10, endRadius: 360)
+                .ignoresSafeArea()
+            VStack(spacing: 18) {
+                SharinganView()
+                    .frame(width: 104, height: 104)
+                Text("SASUKE")
+                    .font(.system(size: 30, weight: .black, design: .serif).italic())
+                    .foregroundStyle(.white)
+                Text("XÁC THỰC API KEY")
+                    .font(.system(size: 11, weight: .heavy))
+                    .tracking(3)
+                    .foregroundStyle(Color.neonSoft)
+                if auth.isChecking {
+                    ProgressView().tint(.neonSoft)
+                    Text("Đang kiểm tra KEY đã lưu...")
+                        .font(.system(size: 12)).foregroundStyle(.white.opacity(0.7))
+                } else {
+                    SecureField("Nhập API KEY của bạn", text: $auth.keyInput)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .padding(15)
+                        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.neon.opacity(0.6)))
+                        .foregroundStyle(.white)
+                        .disabled(auth.isWorking)
+                    Button {
+                        Task { await auth.activate() }
+                    } label: {
+                        HStack {
+                            if auth.isWorking { ProgressView().tint(.white) }
+                            Text(auth.isWorking ? "ĐANG XÁC THỰC..." : "XÁC THỰC KEY")
+                                .font(.system(size: 13, weight: .heavy))
+                        }
+                        .frame(maxWidth: .infinity).padding(15)
+                        .background(LinearGradient(colors: [.neon, .neonDeep],
+                                                   startPoint: .leading, endPoint: .trailing),
+                                    in: RoundedRectangle(cornerRadius: 14))
+                        .foregroundStyle(.white)
+                    }
+                    .disabled(auth.isWorking)
+                    if let message = auth.message {
+                        Text(message).font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Color(red: 1, green: 0.55, blue: 0.62))
+                            .multilineTextAlignment(.center)
+                    }
+                    Text("KEY được xác minh trực tiếp với máy chủ Tịnh Bất Lực và lưu an toàn trong Keychain.")
+                        .font(.system(size: 10)).foregroundStyle(.white.opacity(0.55))
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: 420)
+        }
+        .preferredColorScheme(.dark)
+    }
+}
+
 // MARK: - Màn hình gốc
 struct RootView: View {
     @StateObject private var app = AppState()
+    @StateObject private var keyAuth = SASUKEKeyAuth()
     @State private var showPatchCore = false
     private let lightningTimer = Timer.publish(every: 7, on: .main, in: .common).autoconnect()
 
@@ -778,6 +991,18 @@ struct RootView: View {
         }
         .environmentObject(app)
         .preferredColorScheme(.dark)
+        .overlay {
+            if !keyAuth.isAuthenticated {
+                SASUKEKeyGateView(auth: keyAuth)
+                    .environmentObject(app)
+                    .transition(.opacity)
+                    .zIndex(10)
+            }
+        }
+        .onAppear { keyAuth.startIfNeeded() }
+        .onChange(of: keyAuth.expiresAt) { newValue in
+            app.expiry = newValue ?? .distantPast
+        }
         .sheet(isPresented: $showPatchCore) {
             PatchCoreManagerView()
         }
