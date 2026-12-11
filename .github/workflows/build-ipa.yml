@@ -100,6 +100,8 @@ jobs:
           set -euo pipefail
           APP="$(find build/SASUKE.xcarchive/Products/Applications -maxdepth 1 -name '*.app' -print -quit)"
           test -n "$APP" || { echo "::error::Archive did not produce an .app"; exit 1; }
+          test -s "$APP/sasuke.PNG" || { echo "::error::sasuke.PNG was not bundled into the app"; exit 1; }
+          echo "Verified bundled background: $APP/sasuke.PNG"
           mkdir -p Payload
           cp -R "$APP" Payload/
           /usr/bin/zip -qry SASUKE-unsigned.ipa Payload
