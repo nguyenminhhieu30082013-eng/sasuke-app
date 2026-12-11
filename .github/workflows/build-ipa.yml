@@ -7,6 +7,7 @@ on:
     paths:
       - "source-sasuke-app.zip"
       - "project.yml"
+      - "sasuke.PNG"
       - "Sources/**"
       - ".github/workflows/build-ipa.yml"
 
