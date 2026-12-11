@@ -17,12 +17,8 @@ targets:
     sources:
       - path: Sources/SASUKEApp
         excludes:
-          - WQFiles_ffvn_core_files
           - WQFiles_ffvn_core_files/**
-          - WQFiles_ffvn_core_files/Info.plist
           - Localizable.strings
-      - path: sasuke.PNG
-        buildPhase: resources
     info:
       properties:
         CFBundleDisplayName: SASUKE
