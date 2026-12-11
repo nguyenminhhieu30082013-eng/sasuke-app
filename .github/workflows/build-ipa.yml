@@ -1,0 +1,79 @@
+name: Build SASUKE IPA (5013)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-ipa.yml'
+      - '5013-patch-core-ios16-27.3.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify and extract 5013 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="5013-patch-core-ios16-27.3.zip"
+          test -f "$ZIP" || { echo "::error::Missing $ZIP"; exit 1; }
+          mkdir -p source
+          unzip -q "$ZIP" -d source
+          echo "Archive contents:"
+          find source -maxdepth 4 -type f | head -250
+          PROJECT="$(find source -name '*.xcodeproj' -print -quit)"
+          WORKSPACE="$(find source -name '*.xcworkspace' -print -quit)"
+          if [[ -z "$PROJECT" && -z "$WORKSPACE" ]]; then
+            echo "::error::The 5013 ZIP contains no .xcodeproj or .xcworkspace. It may be a patch/source-only archive and must be integrated into an Xcode project before IPA compilation."
+            exit 1
+          fi
+          if [[ -n "$WORKSPACE" ]]; then
+            echo "BUILD_CONTAINER=-workspace" >> "$GITHUB_ENV"
+            echo "BUILD_PATH=$WORKSPACE" >> "$GITHUB_ENV"
+          else
+            echo "BUILD_CONTAINER=-project" >> "$GITHUB_ENV"
+            echo "BUILD_PATH=$PROJECT" >> "$GITHUB_ENV"
+          fi
+
+      - name: Select scheme
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild $BUILD_CONTAINER "$BUILD_PATH" -list -json > schemes.json
+          cat schemes.json
+          SCHEME="$(/usr/bin/python3 -c 'import json; d=json.load(open("schemes.json")); print((d.get("workspace",{}).get("schemes") or d.get("project",{}).get("schemes") or [""])[0])')"
+          test -n "$SCHEME" || { echo "::error::No build scheme found"; exit 1; }
+          echo "BUILD_SCHEME=$SCHEME" >> "$GITHUB_ENV"
+
+      - name: Build unsigned app for iOS 16+
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild $BUILD_CONTAINER "$BUILD_PATH" -scheme "$BUILD_SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath "$PWD/build/SASUKE.xcarchive" IPHONEOS_DEPLOYMENT_TARGET=16.0 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$(find build/SASUKE.xcarchive/Products/Applications -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP" || { echo "::error::Archive did not produce an .app"; exit 1; }
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          /usr/bin/zip -qry SASUKE-unsigned.ipa Payload
+          ls -lh SASUKE-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SASUKE-IPA-5013-unsigned
+          path: SASUKE-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
