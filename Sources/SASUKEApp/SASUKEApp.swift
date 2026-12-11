@@ -31,7 +31,7 @@ extension Color {
 }
 
 // MARK: - Trạng thái toàn app
-enum AppPage: Int { case home, account, settings, help }
+enum AppPage: Int { case home, files, settings, account, help }
 
 final class AppState: ObservableObject {
     @Published var page: AppPage = .home
@@ -695,12 +695,61 @@ struct AccountPage: View {
     }
 }
 
+struct FilesPage: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            PageTitle(text: "Tệp")
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
+                    Image(systemName: "folder.fill").font(.system(size: 28)).foregroundColor(.neonSoft)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Free Fire Việt Nam").font(.system(size: 17, weight: .bold))
+                        Text("com.garena.ffvn").font(.system(size: 12, design: .monospaced)).foregroundColor(.subText)
+                    }
+                    Spacer()
+                    SharinganView().frame(width: 34, height: 34)
+                }
+                Divider().overlay(Color.neon.opacity(0.25))
+                Text("Khu vực dữ liệu của Free Fire").font(.system(size: 14, weight: .semibold))
+                Text("Giao diện Tệp đã được tạo. Chức năng liệt kê và đọc dữ liệu chưa được bật: cần xác nhận API container thực tế của PatchCore 5013 trước khi kết nối, không dùng iOS fileImporter.")
+                    .font(.system(size: 12)).foregroundColor(.subText)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Image(systemName: "lock.shield").foregroundColor(.neonSoft)
+                    Text("Đang chờ kết nối API source 5013")
+                        .font(.system(size: 12, weight: .medium)).foregroundColor(.subText)
+                }
+            }
+            .padding(16).glass()
+        }
+    }
+}
+
 struct SettingsPage: View {
     @EnvironmentObject var app: AppState
     var body: some View {
         VStack(spacing: 12) {
             PageTitle(text: "Cài đặt")
             VStack(spacing: 0) {
+                RowItem(title: "Admin App", sub: "Tên quản trị viên") {
+                    Text("𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽").font(.system(size: 13, weight: .semibold))
+                }
+                Divider().background(Color.neon.opacity(0.2))
+                Button {
+                    guard let url = URL(string: "https://zalo.me/84362627341") else { return }
+                    UIApplication.shared.open(url)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "message.fill").foregroundColor(.white)
+                        Text("ZaLo Dev Mờ TịnhVN").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                        Spacer()
+                        Image(systemName: "arrow.up.right").foregroundColor(.neonSoft)
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 15)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Divider().background(Color.neon.opacity(0.2))
                 RowItem(title: "Hạt lửa tím", sub: "Hiệu ứng nền chuyển động") { SharinganToggle(isOn: $app.particles) }
                 Divider().background(Color.neon.opacity(0.2))
                 RowItem(title: "Tia sét", sub: "Chớp sáng định kỳ") { SharinganToggle(isOn: $app.lightning) }
@@ -732,9 +781,8 @@ struct BottomBar: View {
     @Namespace private var ns
     private let items: [(AppPage, String, String)] = [
         (.home, "house.fill", "Trang chủ"),
-        (.account, "person.fill", "Tài khoản"),
-        (.settings, "gearshape.fill", "Cài đặt"),
-        (.help, "questionmark.circle.fill", "Trợ giúp")
+        (.files, "folder.fill", "Tệp"),
+        (.settings, "gearshape.fill", "Cài đặt")
     ]
     var body: some View {
         HStack(spacing: 4) {
@@ -796,8 +844,9 @@ struct RootView: View {
                     Group {
                         switch app.page {
                         case .home:     HomePage()
-                        case .account:  AccountPage()
+                        case .files:    FilesPage()
                         case .settings: SettingsPage()
+                        case .account:  AccountPage()
                         case .help:     HelpPage()
                         }
                     }
