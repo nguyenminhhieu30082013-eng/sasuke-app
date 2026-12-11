@@ -17,7 +17,7 @@ targets:
     sources:
       - path: sasuke.PNG
         buildPhase: resources
-      - path: worse_query-main/worse_query
+      - path: Sources/SASUKEApp/worse_query-main/worse_query
         excludes:
           - "**/*.entitlements"
           - "**/*-Bridging-Header.h"
@@ -34,8 +34,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: SASUKE
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        SWIFT_OBJC_BRIDGING_HEADER: worse_query-main/worse_query/worse_query-Bridging-Header.h
-        CODE_SIGN_ENTITLEMENTS: worse_query-main/worse_query/worse_query.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/SASUKEApp/worse_query-main/worse_query/worse_query-Bridging-Header.h
+        CODE_SIGN_ENTITLEMENTS: Sources/SASUKEApp/worse_query-main/worse_query/worse_query.entitlements
     dependencies:
       - package: PatchCore
         product: PatchCore
