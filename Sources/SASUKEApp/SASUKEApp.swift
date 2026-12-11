@@ -18,6 +18,7 @@
 
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 // MARK: - Màu sắc
 extension Color {
@@ -699,7 +700,25 @@ struct AccountPage: View {
     }
 }
 
+struct SASUKEStoredFile: Identifiable {
+    let url: URL
+    var id: String { url.path }
+    var name: String { url.lastPathComponent }
+    var sizeText: String {
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        return ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)
+    }
+}
+
 struct FilesPage: View {
+    @State private var files: [SASUKEStoredFile] = []
+    @State private var showingImporter = false
+    @State private var previewFile: SASUKEStoredFile?
+    @State private var previewText = ""
+    @State private var message = ""
+
+    private var folder: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             PageTitle(text: "Tệp")
@@ -707,28 +726,121 @@ struct FilesPage: View {
                 HStack(spacing: 12) {
                     Image(systemName: "folder.fill").font(.system(size: 28)).foregroundColor(.neonSoft)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Free Fire Việt Nam").font(.system(size: 17, weight: .bold))
-                        Text("com.garena.ffvn").font(.system(size: 12, design: .monospaced)).foregroundColor(.subText)
+                        Text("Kho tệp SASUKE").font(.system(size: 17, weight: .bold))
+                        Text("Documents riêng của ứng dụng").font(.system(size: 11)).foregroundColor(.subText)
                     }
                     Spacer()
                     SharinganView().frame(width: 34, height: 34)
                 }
                 Divider().overlay(Color.neon.opacity(0.25))
-                Text("Khu vực dữ liệu của Free Fire").font(.system(size: 14, weight: .semibold))
-                Text("Giao diện Tệp đã được tạo. Chức năng liệt kê và đọc dữ liệu chưa được bật: cần xác nhận API container thực tế của PatchCore 5013 trước khi kết nối, không dùng iOS fileImporter.")
-                    .font(.system(size: 12)).foregroundColor(.subText)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack {
-                    Image(systemName: "lock.shield").foregroundColor(.neonSoft)
-                    Text("Đang chờ kết nối API source 5013")
-                        .font(.system(size: 12, weight: .medium)).foregroundColor(.subText)
+                Button { showingImporter = true } label: {
+                    Label("Nhập tệp từ iPhone", systemImage: "square.and.arrow.down")
+                        .font(.system(size: 13, weight: .bold)).frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(LinearGradient(colors: [.neon, .neonDeep], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                }.buttonStyle(.plain)
+                if files.isEmpty {
+                    VStack(spacing: 8) {
+                        Image(systemName: "doc.on.doc").font(.system(size: 28)).foregroundColor(.neonSoft)
+                        Text("Kho tệp đang trống").font(.system(size: 14, weight: .semibold))
+                        Text("Chọn Nhập tệp để đưa tài liệu vào SASUKE.").font(.system(size: 11)).foregroundColor(.subText)
+                    }.frame(maxWidth: .infinity).padding(.vertical, 18)
+                } else {
+                    ForEach(files) { file in
+                        HStack(spacing: 8) {
+                            Image(systemName: "doc.fill").foregroundColor(.neonSoft)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(file.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                                Text(file.sizeText).font(.system(size: 10)).foregroundColor(.subText)
+                            }
+                            Spacer(minLength: 4)
+                            Button { showPreview(file) } label: { Image(systemName: "eye").padding(6) }.buttonStyle(.plain)
+                            ShareLink(item: file.url) { Image(systemName: "square.and.arrow.up").padding(6) }
+                            Button(role: .destructive) { remove(file) } label: {
+                                Image(systemName: "trash").foregroundColor(.red).padding(6)
+                            }.buttonStyle(.plain)
+                        }
+                        Divider().overlay(Color.neon.opacity(0.15))
+                    }
                 }
+                if !message.isEmpty {
+                    Text(message).font(.system(size: 11)).foregroundColor(.neonSoft)
+                }
+                Text("Giới hạn iOS: app chỉ quản lý tệp được bạn chọn và lưu trong vùng SASUKE. App không thể tự mở thư mục riêng của Free Fire trên iPhone không jailbreak.")
+                    .font(.system(size: 11)).foregroundColor(.subText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }.padding(16).glass()
+        }
+        .onAppear(perform: reload)
+        .fileImporter(isPresented: $showingImporter, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            switch result {
+            case .success(let urls):
+                var count = 0
+                for url in urls {
+                    let access = url.startAccessingSecurityScopedResource()
+                    defer { if access { url.stopAccessingSecurityScopedResource() } }
+                    let target = uniqueURL(for: url.lastPathComponent)
+                    do { try FileManager.default.copyItem(at: url, to: target); count += 1 }
+                    catch { message = "Không nhập được \(url.lastPathComponent): \(error.localizedDescription)" }
+                }
+                reload()
+                if count > 0 { message = "Đã nhập \(count) tệp vào SASUKE." }
+            case .failure(let error):
+                message = "Lỗi nhập tệp: \(error.localizedDescription)"
             }
-            .padding(16).glass()
+        }
+        .sheet(item: $previewFile) { file in
+            NavigationView {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(file.name).font(.headline)
+                        Text(previewText.isEmpty ? "Không hỗ trợ xem trước định dạng này. Hãy dùng nút chia sẻ để mở bằng ứng dụng khác." : previewText)
+                            .font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }.padding()
+                }
+                .background(Color(red: 0.04, green: 0.01, blue: 0.08))
+                .navigationTitle("Xem tệp").navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Đóng") { previewFile = nil } } }
+            }.preferredColorScheme(.dark)
         }
     }
-}
 
+    private func reload() {
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let urls = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey], options: [.skipsHiddenFiles])
+            files = urls.map { SASUKEStoredFile(url: $0) }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        } catch { message = "Không đọc được kho tệp: \(error.localizedDescription)" }
+    }
+
+    private func uniqueURL(for name: String) -> URL {
+        let original = folder.appendingPathComponent(name)
+        if !FileManager.default.fileExists(atPath: original.path) { return original }
+        let base = original.deletingPathExtension().lastPathComponent
+        let ext = original.pathExtension
+        var n = 2
+        while true {
+            let candidate = folder.appendingPathComponent(ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)")
+            if !FileManager.default.fileExists(atPath: candidate.path) { return candidate }
+            n += 1
+        }
+    }
+
+    private func showPreview(_ file: SASUKEStoredFile) {
+        previewFile = file
+        let supported = ["txt", "json", "xml", "plist", "md", "log", "csv"]
+        previewText = supported.contains(file.url.pathExtension.lowercased())
+            ? ((try? String(contentsOf: file.url, encoding: .utf8)) ?? "")
+            : ""
+    }
+
+    private func remove(_ file: SASUKEStoredFile) {
+        do { try FileManager.default.removeItem(at: file.url); message = "Đã xóa \(file.name)."; reload() }
+        catch { message = "Không xóa được tệp: \(error.localizedDescription)" }
+    }
+}
 struct SettingsPage: View {
     @EnvironmentObject var app: AppState
     var body: some View {
