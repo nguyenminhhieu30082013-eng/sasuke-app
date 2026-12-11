@@ -106,10 +106,17 @@ final class AppState: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2, execute: work)
     }
 
-    /// >>> GẮN XỬ LÝ THẬT CỦA BẠN Ở ĐÂY <<<
+    /// Mở PatchCore khi người dùng yêu cầu bật chức năng.
+    /// Công tắc không được xem là patch đã áp dụng thành công.
     func featureChanged(_ name: String, isOn: Bool) {
-        // ví dụ: if name == "Aimlock" { ... }
+        guard isOn else { return }
+        NotificationCenter.default.post(name: .sasukeOpenPatchCore, object: nil, userInfo: ["feature": name])
+        showToast(name + ": mở PatchCore để nạp và áp dụng gói patch.")
     }
+}
+
+private extension Notification.Name {
+    static let sasukeOpenPatchCore = Notification.Name("SASUKE.OpenPatchCore")
 }
 
 // RootView được mở bởi entry point SASUKEApp.swift của project.
@@ -776,6 +783,9 @@ struct RootView: View {
         }
         .onChange(of: app.tab) { newValue in
             if newValue == 1 { showPatchCore = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .sasukeOpenPatchCore)) { _ in
+            showPatchCore = true
         }
         .onReceive(lightningTimer) { _ in if Bool.random() { app.strike() } }
     }
