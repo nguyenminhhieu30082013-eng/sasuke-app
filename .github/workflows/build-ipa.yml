@@ -23,13 +23,13 @@ jobs:
         id: locate
         run: |
           set -euo pipefail
-          PROJECT_YML="$(find extracted -name project.yml -print -quit)"
+          PROJECT_YML="$(find extracted -name project.yml -not -path '*/__MACOSX/*' -print -quit)"
           if [ -n "$PROJECT_YML" ]; then
             brew install xcodegen
-            (cd "$(dirname "$PROJECT_YML")" && xcodegen generate --spec "$PROJECT_YML")
+            xcodegen generate --spec "$PROJECT_YML"
           fi
-          WORKSPACE="$(find extracted -name '*.xcworkspace' -print -quit)"
-          PROJECT="$(find extracted -name '*.xcodeproj' -print -quit)"
+          WORKSPACE="$(find extracted -name '*.xcworkspace' -not -path '*/__MACOSX/*' -print -quit)"
+          PROJECT="$(find extracted -name '*.xcodeproj' -not -path '*/__MACOSX/*' -print -quit)"
           if [ -n "$WORKSPACE" ]; then
             echo "kind=workspace" >> "$GITHUB_OUTPUT"
             echo "path=$WORKSPACE" >> "$GITHUB_OUTPUT"
