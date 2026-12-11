@@ -284,8 +284,8 @@ struct BackgroundView: View {
     var body: some View {
         GeometryReader { g in
             ZStack {
-                if UIImage(named: "background") != nil {
-                    Image("background").resizable().scaledToFill()
+                if UIImage(named: "sasuke") != nil {
+                    Image("sasuke").resizable().scaledToFill()
                         .frame(width: g.size.width, height: g.size.height, alignment: .top).clipped()
                 } else {
                     RadialGradient(colors: [Color(red: 0.30, green: 0.11, blue: 0.58), Color(red: 0.02, green: 0, blue: 0.05)],
