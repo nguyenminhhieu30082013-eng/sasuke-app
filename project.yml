@@ -17,7 +17,7 @@ targets:
     sources:
       - path: sasuke.PNG
         buildPhase: resources
-      - path: Sources/SASUKEApp/worse_query-main/worse_query
+      - path: Sources/SASUKEApp/worse_query-main
         excludes:
           - "**/*.entitlements"
           - "**/*-Bridging-Header.h"
