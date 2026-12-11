@@ -34,6 +34,7 @@ jobs:
           # Build-only compatibility patch: keep the uploaded 5013 ZIP unchanged.
           # Rename the helper to avoid shadowing by the optional UInt16? parameter named "mode".
           FILE_IO="$PACKAGE_DIR/Sources/PatchCore/PatchFileIO.swift"
+          export FILE_IO
           test -f "$FILE_IO" || { echo "::error::PatchFileIO.swift missing from 5013 archive"; exit 1; }
           sed -i '' 's/mode(of:/fileMode(of:/g' "$FILE_IO"
           # Build-only helper added to the extracted copy; uploaded ZIP remains untouched.
@@ -45,7 +46,7 @@ jobs:
           }
           SWIFT
           # Fix the 5013 initializer: retain the URL on the file handle wrapper.
-          python3 -c 'import os,pathlib; p=pathlib.Path(os.environ["FILE_IO"]); s=p.read_text(); old="    public init(url: URL) throws {\\n"; new=old+"        self.url = url\\n"; assert s.count(old)==1, "Expected exactly one PatchFileInput initializer"; p.write_text(s.replace(old,new,1))'
+          python3 -c 'import os,pathlib; p=pathlib.Path(os.environ["FILE_IO"]); s=p.read_text(); old="    public init(url: URL) throws {" + chr(10); new=old+"        self.url = url"+chr(10); assert s.count(old)==1, "Expected exactly one PatchFileInput initializer"; p.write_text(s.replace(old,new,1))'
           grep -n -A8 'public init(url: URL)' "$FILE_IO"
           grep -n 'fileMode(of:' "$FILE_IO"
           test -f "$PACKAGE_DIR/Package.swift" || { echo "::error::Package.swift not found in 5013 archive"; exit 1; }
