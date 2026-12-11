@@ -28,6 +28,10 @@ jobs:
           test -f Vendor/5013-patch-core/Package.swift
           mv Vendor/5013-patch-core PatchCore
 
+      - name: Inspect PatchFileIO initializer
+        run: |
+          nl -ba PatchCore/Sources/PatchCore/PatchFileIO.swift | sed -n '1,75p'
+
       - name: Fix Swift name shadowing in PatchFileIO
         run: |
           FILE="PatchCore/Sources/PatchCore/PatchFileIO.swift"
