@@ -22,6 +22,7 @@ targets:
       - path: Sources/SASUKEApp/KeyAuthGate.swift
       - path: Sources/SASUKEApp/SASUKEApp.swift
       - path: Sources/SASUKEApp/WQFilesSafeManager.swift
+      - path: Sources/SASUKEApp/SASUKEFilesHub.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tinhbatluc.sasuke
