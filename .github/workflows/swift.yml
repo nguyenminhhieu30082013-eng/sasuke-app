@@ -1,22 +1,42 @@
-# This workflow will build a Swift project
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-swift
-
 name: Swift
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
+    paths:
+      - "**/Package.swift"
+      - "**/*.swift"
+      - ".github/workflows/swift.yml"
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
+    paths:
+      - "**/Package.swift"
+      - "**/*.swift"
+      - ".github/workflows/swift.yml"
 
 jobs:
   build:
-
     runs-on: macos-latest
-
     steps:
-    - uses: actions/checkout@v4
-    - name: Build
-      run: swift build -v
-    - name: Run tests
-      run: swift test -v
+      - uses: actions/checkout@v4
+      - name: Locate Swift package
+        id: package
+        shell: bash
+        run: |
+          PACKAGE_FILE="$(find . -name Package.swift -not -path './.git/*' -print -quit)"
+          if [ -z "$PACKAGE_FILE" ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "No Swift Package.swift exists in this repository; skipping SwiftPM build."
+          else
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "directory=$(dirname "$PACKAGE_FILE")" >> "$GITHUB_OUTPUT"
+            echo "Found package: $PACKAGE_FILE"
+          fi
+      - name: Build
+        if: steps.package.outputs.found == 'true'
+        working-directory: ${{ steps.package.outputs.directory }}
+        run: swift build -v
+      - name: Run tests
+        if: steps.package.outputs.found == 'true'
+        working-directory: ${{ steps.package.outputs.directory }}
+        run: swift test -v
