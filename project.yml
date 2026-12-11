@@ -2,7 +2,7 @@ name: SASUKE
 options:
   bundleIdPrefix: com.tinhbatluc
   deploymentTarget:
-    iOS: "26.0"
+    iOS: "18.0"
   createIntermediateGroups: true
 
 packages:
@@ -13,16 +13,15 @@ targets:
   SASUKE:
     type: application
     platform: iOS
-    deploymentTarget: "26.0"
     sources:
       - path: sasuke.PNG
-        buildPhase: resources
-      - path: Sources/SASUKEApp/worse_query-main
         buildPhase: resources
       - path: Sources/SASUKEApp/KeyAuthGate.swift
       - path: Sources/SASUKEApp/SASUKEApp.swift
       - path: Sources/SASUKEApp/WQFilesSafeManager.swift
       - path: Sources/SASUKEApp/SASUKEFilesHub.swift
+      # Nếu worse_query-main là thư mục chứa code cần biên dịch, hãy liệt kê cụ thể các file nguồn
+      # hoặc chỉnh đường dẫn đúng với cấu trúc thư mục thực tế của bạn.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tinhbatluc.sasuke
