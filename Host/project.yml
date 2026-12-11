@@ -11,8 +11,8 @@ targets:
     platform: iOS
     sources:
       - path: Sources
-    resources:
       - path: ../sasuke.PNG
+        buildPhase: resources
     dependencies:
       - package: PatchCorePackage
         product: PatchCore
