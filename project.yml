@@ -17,16 +17,21 @@ targets:
     sources:
       - path: Sources/SASUKEApp
         excludes:
+          - WQFiles_ffvn_core_files
           - WQFiles_ffvn_core_files/**
+          - WQFiles_ffvn_core_files/Info.plist
+          - Localizable.strings
       - path: sasuke.PNG
         buildPhase: resources
+    info:
+      properties:
+        CFBundleDisplayName: SASUKE
+        UILaunchScreen: {}
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tinhbatluc.sasuke
         PRODUCT_NAME: SASUKE
         SWIFT_VERSION: "5.9"
-        INFOPLIST_KEY_CFBundleDisplayName: SASUKE
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
     dependencies:
