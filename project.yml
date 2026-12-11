@@ -16,6 +16,8 @@ targets:
     deploymentTarget: "16.0"
     sources:
       - path: Sources/SASUKEApp
+        excludes:
+          - WQFiles_ffvn_core_files/**
       - path: sasuke.PNG
         buildPhase: resources
     settings:
