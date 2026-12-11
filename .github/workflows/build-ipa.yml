@@ -1,4 +1,4 @@
-name: Build SASUKE IPA (5013)
+name: Build SASUKE IPA (5013 PatchCore UI)
 
 on:
   push:
@@ -19,6 +19,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Verify SASUKE UI is connected to PatchCore
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s Host/Sources/PatchCoreManagerView.swift
+          grep -q 'PatchCoreManagerView()' Host/Sources/ContentView.swift
+          grep -q 'import PatchCore' Host/Sources/PatchCoreManagerView.swift
+          echo "SASUKE interface is wired to the 5013 PatchCore manager."
 
       - name: Verify and test the original 5013 package
         shell: bash
