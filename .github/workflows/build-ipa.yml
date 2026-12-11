@@ -28,6 +28,13 @@ jobs:
           test -f Vendor/5013-patch-core/Package.swift
           mv Vendor/5013-patch-core PatchCore
 
+      - name: Inspect 5013 source container and file APIs
+        run: |
+          echo "=== SOURCE TREE ==="
+          find PatchCore -maxdepth 5 -type f | sort
+          echo "=== CONTAINER / FILE / PATCH REFERENCES ==="
+          grep -R -n -E "com\\.garena\\.ffvn|containerURL|containerIdentifier|FileManager|PatchFileIO|applyPatch|readFile|writeFile|directory" PatchCore/Sources || true
+
       - name: Inspect PatchFileIO initializer
         run: |
           nl -ba PatchCore/Sources/PatchCore/PatchFileIO.swift | sed -n '1,75p'
