@@ -38,6 +38,14 @@ jobs:
           test -f "$FILE_IO" || { echo "::error::PatchFileIO.swift missing from 5013 archive"; exit 1; }
           # Rename the existing helper and its call sites; do not add a duplicate helper.
           sed -i '' 's/mode(of:/fileMode(of:/g' "$FILE_IO"
+          # 5013 references this helper but does not declare it; add it only to the extracted build copy.
+          cat >> "$FILE_IO" <<'SWIFT'
+
+          private func fileMode(of url: URL) throws -> UInt16? {
+              let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+              return (attributes[.posixPermissions] as? NSNumber)?.uint16Value
+          }
+          SWIFT
           # Initialize the stored URL in PatchFileInput. The uploaded ZIP is never modified.
           python3 - <<'PY'
           import os
