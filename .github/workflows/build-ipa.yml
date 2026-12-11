@@ -35,7 +35,7 @@ jobs:
           # Rename the helper to avoid shadowing by the optional UInt16? parameter named "mode".
           FILE_IO="$PACKAGE_DIR/Sources/PatchCore/PatchFileIO.swift"
           test -f "$FILE_IO" || { echo "::error::PatchFileIO.swift missing from 5013 archive"; exit 1; }
-          python3 -c 'from pathlib import Path; p=Path("$FILE_IO"); s=p.read_text(); p.write_text(s.replace("mode(of:", "fileMode(of:"))'
+          sed -i '' 's/mode(of:/fileMode(of:/g' "$FILE_IO"
           grep -n 'fileMode(of:' "$FILE_IO"
           test -f "$PACKAGE_DIR/Package.swift" || { echo "::error::Package.swift not found in 5013 archive"; exit 1; }
           echo "----- 5013 Package.swift -----"
