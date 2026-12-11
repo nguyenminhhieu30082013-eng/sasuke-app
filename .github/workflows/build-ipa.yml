@@ -18,11 +18,29 @@ jobs:
           if [ -z "$ARCHIVE" ]; then echo "::error::No source ZIP found."; exit 1; fi
           mkdir -p extracted
           unzip -q "$ARCHIVE" -d extracted
-          find extracted -maxdepth 6 -print | head -n 250
-          echo "===== PatchFileIO relevant lines ====="
-          nl -ba extracted/5013-patch-core/Sources/PatchCore/PatchFileIO.swift | sed -n '1,280p' | grep -E -C 5 'mode|func '
-          echo "===== PatchSandboxAccess relevant lines ====="
-          nl -ba extracted/5013-patch-core/Sources/PatchCore/PatchSandboxAccess.swift | sed -n '1,240p' | grep -E -C 6 'bundleIdentifier|func '
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("extracted/5013-patch-core/Sources/PatchCore")
+          file_io = root / "PatchFileIO.swift"
+          source = file_io.read_text()
+          old_call = "try? mode(of:"
+          count = source.count(old_call)
+          if count != 2:
+              raise SystemExit(f"Expected 2 shadowed mode calls, found {count}")
+          source = source.replace(old_call, "try? Self.mode(of:")
+          file_io.write_text(source)
+
+          sandbox = root / "PatchSandboxAccess.swift"
+          source = sandbox.read_text()
+          old_call = "if bundleIdentifier(fromInfoPlistAt: child)"
+          if source.count(old_call) != 1:
+              raise SystemExit("Expected exactly one shadowed bundleIdentifier call")
+          source = source.replace(old_call, "if self.bundleIdentifier(fromInfoPlistAt: child)")
+          sandbox.write_text(source)
+
+          print("Applied compile-only name-resolution fixes; sandbox behavior unchanged.")
+          PY
       - name: Locate Xcode project
         id: locate
         run: |
