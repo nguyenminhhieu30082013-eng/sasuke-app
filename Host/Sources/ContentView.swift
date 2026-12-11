@@ -158,6 +158,15 @@ struct GlassModifier: ViewModifier {
 }
 extension View {
     func glass(_ radius: CGFloat = 26) -> some View { modifier(GlassModifier(radius: radius)) }
+
+    @ViewBuilder
+    func `if`<Content: View>(_ condition: Bool, transform: (Self) -> Content) -> some View {
+        if condition {
+            transform(self)
+        } else {
+            self
+        }
+    }
 }
 
 // MARK: - Sharingan
