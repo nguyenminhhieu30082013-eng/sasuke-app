@@ -820,7 +820,7 @@ struct SASUKEHomeView: View {
                 .preferredColorScheme(.dark)
         }
         .sheet(isPresented: $showing5013PatchCenter) {
-            ThreeOneFivePatchCenterView()
+            PatchCoreManagerView()
                 .preferredColorScheme(.dark)
         }
         .sheet(isPresented: $showingOfflineLibrary) {
@@ -931,31 +931,29 @@ struct SASUKEHomeView: View {
     // Các mục này chỉ là thẻ giao diện, không thực thi aim/payload hoặc can thiệp trò chơi.
     private var ffVNFunctionCards: some View {
         VStack(alignment: .leading, spacing: 11) {
-            sectionTitle("CHỨC NĂNG FF VN")
-            functionSwitchRow(
-                title: "AIM CỔ",
-                subtitle: "Công tắc chỉ lưu cấu hình trong SASUKE.",
-                icon: "scope",
-                featureKey: "aim-co-ui",
-                isOn: $aimCoUIEnabled,
-                usesSharingan: true
-            )
-            functionSwitchRow(
-                title: "AIMLOCK",
-                subtitle: "Công tắc chỉ lưu cấu hình trong SASUKE.",
-                icon: "viewfinder",
-                featureKey: "aimlock-ui",
-                isOn: $aimLockUIEnabled,
-                usesSharingan: true
-            )
-            functionSwitchRow(
-                title: "AIMHEAD",
-                subtitle: "Công tắc chỉ lưu cấu hình trong SASUKE.",
-                icon: "target",
-                featureKey: "aimhead-ui",
-                isOn: $aimHeadUIEnabled,
-                usesSharingan: true
-            )
+            sectionTitle("PATCH CORE 5013")
+            VStack(alignment: .leading, spacing: 9) {
+                Text("BỘ XỬ LÝ PATCH")
+                    .font(.system(size: 14, weight: .heavy))
+                    .foregroundStyle(.white)
+                Text("Nguồn 5013 hỗ trợ đọc gói 5013PATCH, áp dụng thay đổi tệp có sao lưu và khôi phục bằng journal. Source này không cung cấp AIM CỔ, AIMLOCK hoặc AIMHEAD; các công tắc giả đã được bỏ khỏi giao diện.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    showing5013PatchCenter = true
+                } label: {
+                    Label("MỞ PATCH CORE", systemImage: "square.stack.3d.up.fill")
+                        .font(.system(size: 12, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(12)
+                        .background(purple.opacity(0.65), in: RoundedRectangle(cornerRadius: 13))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(14)
+            .panelStyle(purple: purple)
         }
     }
 
@@ -1506,38 +1504,4 @@ private struct RepositoryFilesView: View {
         }
         .tint(purple)
     }
-}
-
-private struct ThreeOneFivePatchCenterView: View {
-    @Environment(\.dismiss) private var dismiss
-    private let purple = Color(red: 0.66, green: 0.33, blue: 0.97)
-
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                Color.black.ignoresSafeArea()
-                VStack(spacing: 14) {
-                    Image(systemName: "square.stack.3d.up.fill")
-                        .font(.system(size: 38))
-                        .foregroundStyle(purple)
-                    Text("5013 PATCH CORE")
-                        .font(.system(size: 17, weight: .heavy))
-                        .foregroundStyle(.white)
-                    Text("Gói PatchCore 5013 được liên kết với ứng dụng. Các công tắc AIM hiện chỉ lưu cấu hình trong vùng dữ liệu riêng của SASUKE; chưa có adapter an toàn để áp dụng patch lên ứng dụng/game khác.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.white.opacity(0.7))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 24)
-                }
-            }
-            .navigationTitle("5013 Patch Center")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Đóng") { dismiss() }
-                }
-            }
-        }
-        .tint(purple)
-    }
-}
+}\n
