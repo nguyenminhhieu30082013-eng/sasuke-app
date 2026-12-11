@@ -44,6 +44,9 @@ jobs:
               return (attributes[.posixPermissions] as? NSNumber)?.uint16Value
           }
           SWIFT
+          # Fix the 5013 initializer: retain the URL on the file handle wrapper.
+          python3 -c 'import os,pathlib; p=pathlib.Path(os.environ["FILE_IO"]); s=p.read_text(); old="    public init(url: URL) throws {\\n"; new=old+"        self.url = url\\n"; assert s.count(old)==1, "Expected exactly one PatchFileInput initializer"; p.write_text(s.replace(old,new,1))'
+          grep -n -A8 'public init(url: URL)' "$FILE_IO"
           grep -n 'fileMode(of:' "$FILE_IO"
           test -f "$PACKAGE_DIR/Package.swift" || { echo "::error::Package.swift not found in 5013 archive"; exit 1; }
           echo "----- 5013 Package.swift -----"
