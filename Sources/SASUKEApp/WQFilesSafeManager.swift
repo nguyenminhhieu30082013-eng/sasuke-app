@@ -234,8 +234,34 @@ struct WQFilesSafeManager: View {
     private func showPreview(_ url: URL) {
         previewURL = url
         let ext = url.pathExtension.lowercased()
-        let allowed = ["txt", "json", "xml", "plist", "md", "log", "csv", "strings", "swift", "html"]
-        previewText = allowed.contains(ext) ? ((try? String(contentsOf: url, encoding: .utf8)) ?? "") : ""
+        guard ["txt", "json", "xml", "plist", "md", "log", "csv", "strings", "swift", "html"].contains(ext) else {
+            previewText = "Định dạng này chưa hỗ trợ xem trước."
+            return
+        }
+
+        do {
+            let data = try Data(contentsOf: url)
+            if ext == "strings" || ext == "plist" {
+                var format = PropertyListSerialization.PropertyListFormat.binary
+                if let object = try? PropertyListSerialization.propertyList(from: data, options: [], format: &format),
+                   let values = object as? [String: Any] {
+                    previewText = values.keys.sorted().map { key in
+                        let value = values[key] ?? ""
+                        return "\(key) = \(value);"
+                    }.joined(separator: "\\n")
+                    if previewText.isEmpty { previewText = "Tệp không có mục dữ liệu dạng khóa–giá trị." }
+                    return
+                }
+            }
+
+            if let text = String(data: data, encoding: .utf8) {
+                previewText = text
+            } else {
+                previewText = "Không giải mã được nội dung UTF-8 hoặc property list của tệp này."
+            }
+        } catch {
+            previewText = "Không đọc được tệp: \\(error.localizedDescription)"
+        }
     }
 
     private func fileSize(_ url: URL) -> String {
