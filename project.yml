@@ -2,7 +2,7 @@ name: SASUKE
 options:
   bundleIdPrefix: com.tinhbatluc
   deploymentTarget:
-    iOS: "26.0"
+    iOS: "18.5"
   createIntermediateGroups: true
 
 packages:
@@ -13,7 +13,7 @@ targets:
   SASUKE:
     type: application
     platform: iOS
-    deploymentTarget: "26.0"
+    deploymentTarget: "18.5"
     sources:
       - path: sasuke.PNG
         buildPhase: resources
@@ -24,6 +24,7 @@ targets:
           - "**/*.xcodeproj/**"
           - "**/*.xcworkspace/**"
           - "**/xcuserdata/**"
+          - "**/worse_queryApp.swift"
       - path: Sources/SASUKEApp/KeyAuthGate.swift
       - path: Sources/SASUKEApp/SASUKEApp.swift
       - path: Sources/SASUKEApp/WQFilesSafeManager.swift
@@ -37,8 +38,6 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: SASUKE
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        SWIFT_OBJC_BRIDGING_HEADER: Sources/SASUKEApp/worse_query-main/worse_query-Bridging-Header.h
-        CODE_SIGN_ENTITLEMENTS: Sources/SASUKEApp/worse_query-main/worse_query.entitlements
     dependencies:
       - package: PatchCore
         product: PatchCore
