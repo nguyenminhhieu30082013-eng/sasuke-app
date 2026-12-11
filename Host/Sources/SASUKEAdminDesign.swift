@@ -18,7 +18,6 @@
 
 import SwiftUI
 import UIKit
-import Combine
 
 // MARK: - Màu sắc
 extension Color {
@@ -54,7 +53,7 @@ final class AppState: ObservableObject {
     @Published var glitch = false
     @Published var awakeStart: Date = .distantPast
 
-    // KEY TIME lấy từ phiên xác thực Worker hiện có; không tự tạo hạn demo.
+    // KEY TIME lấy từ phiên Worker đã xác thực.
     let expiry: Date
     var onOpenPatchCenter: () -> Void = {}
     var onOpenRepositoryFiles: () -> Void = {}
@@ -108,25 +107,17 @@ final class AppState: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2, execute: work)
     }
 
-    // Lưu cấu hình trong sandbox riêng của SASUKE; không tuyên bố đây là thao tác lên game.
+    /// >>> GẮN XỬ LÝ THẬT CỦA BẠN Ở ĐÂY <<<
     func featureChanged(_ name: String, isOn: Bool) {
-        let key: String
-        switch name {
-        case "Aim Cổ": key = "aim-co-ui"
-        case "Aim Head": key = "aimhead-ui"
-        case "Aimlock": key = "aimlock-ui"
-        default: return
-        }
         do {
-            try SASUKEFeaturePatchAPI.set(key, enabled: isOn)
-            showToast((isOn ? "Đã lưu cấu hình: " : "Đã khôi phục: ") + name)
+            try SASUKEFeaturePatchAPI.set(name, enabled: isOn)
         } catch {
-            showToast("Không thể lưu cấu hình: " + error.localizedDescription)
+            showToast("Không lưu được cấu hình \(name)")
         }
     }
 }
 
-// MARK: - App shell được nhúng sau khi Worker xác thực KEY thành công
+// MARK: - Giao diện được nhúng sau xác thực KEY hiện có
 // MARK: - Tiện ích
 @inline(__always) private func frac(_ x: Double) -> Double { x - floor(x) }
 private func easeInOut(_ x: Double) -> Double { x < 0.5 ? 2 * x * x : 1 - pow(-2 * x + 2, 2) / 2 }
@@ -297,9 +288,6 @@ struct BackgroundView: View {
                 if UIImage(named: "background") != nil {
                     Image("background").resizable().scaledToFill()
                         .frame(width: g.size.width, height: g.size.height, alignment: .top).clipped()
-                } else if let path = Bundle.main.path(forResource: "sasuke", ofType: "PNG"), let image = UIImage(contentsOfFile: path) {
-                    Image(uiImage: image).resizable().scaledToFill()
-                        .frame(width: g.size.width, height: g.size.height, alignment: .top).clipped()
                 } else {
                     RadialGradient(colors: [Color(red: 0.30, green: 0.11, blue: 0.58), Color(red: 0.02, green: 0, blue: 0.05)],
                                    center: .init(x: 0.5, y: 0.3), startRadius: 0, endRadius: g.size.height * 0.7)
@@ -455,8 +443,6 @@ struct FeatIcon: View {
                 Group {
                     if UIImage(named: "ffvn") != nil {
                         Image("ffvn").resizable().scaledToFill()
-                    } else if let path = Bundle.main.path(forResource: "sasuke", ofType: "PNG"), let image = UIImage(contentsOfFile: path) {
-                        Image(uiImage: image).resizable().scaledToFill()
                     } else {
                         RadialGradient(colors: [Color.neonDeep, Color(red: 0.06, green: 0.01, blue: 0.14)],
                                        center: .center, startRadius: 0, endRadius: 30)
@@ -591,34 +577,6 @@ struct HomePage: View {
             FeatCard(title: "Aim Head", subtitle: "Ngắm vào đầu", symbolOff: "person.fill.viewfinder", symbolOn: "person.fill.viewfinder", isOn: $app.aimHead)
             FeatCard(title: "Aimlock", subtitle: "Khóa mục tiêu", symbolOff: "lock.open.fill", symbolOn: "lock.fill", isOn: $app.aimLock)
 
-            if app.tab == 1 {
-                SectionDivider(title: "FIXBAN")
-                Text("Khu vực FIXBAN chưa có chức năng xử lý trong mã giao diện được cung cấp.")
-                    .font(.system(size: 13)).foregroundColor(.subText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16).glass()
-            }
-
-            VStack(spacing: 10) {
-                Button { app.onOpenPatchCenter() } label: {
-                    Label("NẠP PATCH TỪ TỆP · 5013 CORE", systemImage: "square.stack.3d.up.fill")
-                        .font(.system(size: 13, weight: .bold)).frame(maxWidth: .infinity).padding(14)
-                        .background(Color.neonDeep.opacity(0.65), in: RoundedRectangle(cornerRadius: 16)).foregroundColor(.white)
-                }
-                Button { app.onOpenRepositoryFiles() } label: {
-                    Label("THƯ VIỆN TỆP SOURCE", systemImage: "folder.fill")
-                        .font(.system(size: 13, weight: .bold)).frame(maxWidth: .infinity).padding(14)
-                        .background(Color.neon.opacity(0.18), in: RoundedRectangle(cornerRadius: 16)).foregroundColor(.white)
-                }
-                Button { app.onOpenOfflineLibrary() } label: {
-                    Label("THƯ VIỆN NGOẠI TUYẾN", systemImage: "books.vertical.fill")
-                        .font(.system(size: 13, weight: .bold)).frame(maxWidth: .infinity).padding(14)
-                        .background(Color.neon.opacity(0.18), in: RoundedRectangle(cornerRadius: 16)).foregroundColor(.white)
-                }
-            }
-            .buttonStyle(.plain)
-            .padding(14).glass()
-
             Text("SASUKE · iOS").font(.system(size: 11)).kerning(5).foregroundColor(.subText)
                 .frame(maxWidth: .infinity).padding(.top, 8)
         }
@@ -668,9 +626,6 @@ struct AccountPage: View {
                 }
             }
             .glass()
-            Button("ĐĂNG XUẤT", role: .destructive) { app.onLogout() }
-                .font(.system(size: 13, weight: .bold)).frame(maxWidth: .infinity).padding(13)
-                .background(Color.red.opacity(0.16), in: RoundedRectangle(cornerRadius: 14))
         }
     }
 }
@@ -756,13 +711,19 @@ struct BottomBar: View {
     }
 }
 
-// MARK: - Giao diện được nhúng trong luồng xác thực hiện có
+// MARK: - Màn hình gốc
 struct SASUKEAdminDesignView: View {
     @StateObject private var app: AppState
     private let lightningTimer = Timer.publish(every: 7, on: .main, in: .common).autoconnect()
 
     init(keyExpiry: Date?, onLogout: @escaping () -> Void, onOpenPatchCenter: @escaping () -> Void, onOpenRepositoryFiles: @escaping () -> Void, onOpenOfflineLibrary: @escaping () -> Void) {
-        _app = StateObject(wrappedValue: AppState(expiry: keyExpiry, onOpenPatchCenter: onOpenPatchCenter, onOpenRepositoryFiles: onOpenRepositoryFiles, onOpenOfflineLibrary: onOpenOfflineLibrary, onLogout: onLogout))
+        _app = StateObject(wrappedValue: AppState(
+            expiry: keyExpiry,
+            onOpenPatchCenter: onOpenPatchCenter,
+            onOpenRepositoryFiles: onOpenRepositoryFiles,
+            onOpenOfflineLibrary: onOpenOfflineLibrary,
+            onLogout: onLogout
+        ))
     }
 
     var body: some View {
