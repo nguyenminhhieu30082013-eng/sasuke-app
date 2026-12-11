@@ -1504,4 +1504,4 @@ private struct RepositoryFilesView: View {
         }
         .tint(purple)
     }
-}\n
+}
