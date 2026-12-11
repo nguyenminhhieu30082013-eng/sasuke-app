@@ -1,0 +1,32 @@
+name: SASUKE
+options:
+  bundleIdPrefix: com.tinhbatluc
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+packages:
+  PatchCore:
+    path: PatchCore
+
+targets:
+  SASUKE:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: Sources/SASUKEApp
+      - path: sasuke.PNG
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tinhbatluc.sasuke
+        PRODUCT_NAME: SASUKE
+        SWIFT_VERSION: "5.9"
+        INFOPLIST_KEY_CFBundleDisplayName: SASUKE
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - package: PatchCore
+        product: PatchCore
