@@ -931,27 +931,43 @@ struct SASUKEHomeView: View {
     // Các mục này chỉ là thẻ giao diện, không thực thi aim/payload hoặc can thiệp trò chơi.
     private var ffVNFunctionCards: some View {
         VStack(alignment: .leading, spacing: 11) {
+            sectionTitle("CHỨC NĂNG FF VN")
+            functionSwitchRow(
+                title: "AIM CỔ",
+                subtitle: "Công tắc lưu cấu hình trong SASUKE.",
+                icon: "scope",
+                featureKey: "aim-co-ui",
+                isOn: $aimCoUIEnabled,
+                usesSharingan: true
+            )
+            functionSwitchRow(
+                title: "AIMLOCK",
+                subtitle: "Công tắc lưu cấu hình trong SASUKE.",
+                icon: "viewfinder",
+                featureKey: "aimlock-ui",
+                isOn: $aimLockUIEnabled,
+                usesSharingan: true
+            )
+            functionSwitchRow(
+                title: "AIMHEAD",
+                subtitle: "Công tắc lưu cấu hình trong SASUKE.",
+                icon: "target",
+                featureKey: "aimhead-ui",
+                isOn: $aimHeadUIEnabled,
+                usesSharingan: true
+            )
             sectionTitle("PATCH CORE 5013")
-            VStack(alignment: .leading, spacing: 9) {
-                Text("BỘ XỬ LÝ PATCH")
-                    .font(.system(size: 14, weight: .heavy))
+            Button {
+                showing5013PatchCenter = true
+            } label: {
+                Label("MỞ PATCH CORE", systemImage: "square.stack.3d.up.fill")
+                    .font(.system(size: 12, weight: .heavy))
                     .foregroundStyle(.white)
-                Text("Nguồn 5013 hỗ trợ đọc gói 5013PATCH, áp dụng thay đổi tệp có sao lưu và khôi phục bằng journal. Source này không cung cấp AIM CỔ, AIMLOCK hoặc AIMHEAD; các công tắc giả đã được bỏ khỏi giao diện.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white.opacity(0.7))
-                    .fixedSize(horizontal: false, vertical: true)
-                Button {
-                    showing5013PatchCenter = true
-                } label: {
-                    Label("MỞ PATCH CORE", systemImage: "square.stack.3d.up.fill")
-                        .font(.system(size: 12, weight: .heavy))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(12)
-                        .background(purple.opacity(0.65), in: RoundedRectangle(cornerRadius: 13))
-                }
-                .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
+                    .background(purple.opacity(0.65), in: RoundedRectangle(cornerRadius: 13))
             }
+            .buttonStyle(.plain)
             .padding(14)
             .panelStyle(purple: purple)
         }
