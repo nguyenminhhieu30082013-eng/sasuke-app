@@ -396,6 +396,27 @@ struct HeaderCard: View {
             KeyTimeView()
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
+        .background {
+            GeometryReader { geo in
+                TimelineView(.animation) { timeline in
+                    let phase = timeline.date.timeIntervalSinceReferenceDate
+                    if let imageURL = Bundle.main.url(forResource: "sasuke", withExtension: "PNG"),
+                       let image = UIImage(contentsOfFile: imageURL.path) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: geo.size.width, height: geo.size.height)
+                            .clipped()
+                            .scaleEffect(1.04 + 0.025 * sin(phase * 0.22))
+                            .overlay(Color.black.opacity(0.48))
+                            .overlay(LinearGradient(colors: [.neonDeep.opacity(0.24), .black.opacity(0.25), .black.opacity(0.62)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    } else {
+                        RoundedRectangle(cornerRadius: 26).fill(Color.darkEye)
+                    }
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         .glass()
     }
 }
