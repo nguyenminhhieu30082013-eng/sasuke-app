@@ -542,99 +542,67 @@ struct SectionDivider: View {
 struct HomePage: View {
     @EnvironmentObject var app: AppState
     @State private var dotOn = false
-    @State private var showFeatures = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            // Lời chào nằm trực tiếp trên hình nền như ảnh tham chiếu
-            VStack(alignment: .leading, spacing: 7) {
-                Text("CHÀO MỪNG TRỞ LẠI")
-                    .font(.system(size: 12, weight: .bold)).kerning(4)
-                    .foregroundColor(.neonSoft)
-                Rectangle()
-                    .fill(LinearGradient(colors: [.neon, .clear], startPoint: .leading, endPoint: .trailing))
-                    .frame(height: 2)
-                Text("Sẵn sàng khám phá?")
-                    .font(.custom("Kaushan Script", size: 29))
-                    .foregroundColor(.white)
-                    .shadow(color: Color.neon.opacity(0.8), radius: 9)
-                    .padding(.top, 5)
-                Text("Quản lý và tùy chỉnh trải nghiệm ứng dụng SASUKE.")
-                    .font(.system(size: 14)).foregroundColor(.white.opacity(0.88))
-                    .fixedSize(horizontal: false, vertical: true)
+            ZStack(alignment: .leading) {
+                GeometryReader { geo in
+                    if let url = Bundle.main.url(forResource: "sasuke", withExtension: "PNG"),
+                       let image = UIImage(contentsOfFile: url.path) {
+                        Image(uiImage: image).resizable().scaledToFill()
+                            .frame(width: geo.size.width, height: geo.size.height).clipped()
+                    } else if let image = UIImage(named: "sasuke") ?? UIImage(named: "background") {
+                        Image(uiImage: image).resizable().scaledToFill()
+                            .frame(width: geo.size.width, height: geo.size.height).clipped()
+                    } else {
+                        LinearGradient(colors: [.neonDeep, Color.black], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    }
+                }
+                LinearGradient(colors: [Color.black.opacity(0.18), Color.black.opacity(0.78)], startPoint: .top, endPoint: .bottom)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("CHÀO MỪNG TRỞ LẠI").font(.system(size: 12, weight: .heavy)).kerning(3).foregroundColor(.neonSoft)
+                    Text("Sẵn sàng khám phá?").font(.custom("Kaushan Script", size: 29))
+                        .foregroundColor(.white).shadow(color: Color.neon.opacity(0.9), radius: 9)
+                    Text("Quản lý và tùy chỉnh trải nghiệm ứng dụng SASUKE.")
+                        .font(.system(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.92))
+                        .fixedSize(horizontal: false, vertical: true)
+                }.padding(18)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 5).padding(.top, 3).padding(.bottom, 12)
+            .frame(height: 150)
+            .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
+            .overlay(GlowBorder(radius: 25))
+            .shadow(color: Color.neonDeep.opacity(0.5), radius: 14)
 
-            // Trạng thái xác thực
-            HStack(spacing: 14) {
+            HStack(spacing: 13) {
                 ZStack {
-                    Circle().fill(Color.neonDeep.opacity(0.35)).frame(width: 62, height: 62)
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 25, weight: .bold)).foregroundColor(.white)
-                    Image(systemName: "seal.fill")
-                        .font(.system(size: 62)).foregroundColor(.neon.opacity(0.28))
+                    Circle().fill(Color.neonDeep.opacity(0.35)).frame(width: 54, height: 54)
+                    Image(systemName: "lock.fill").font(.system(size: 22, weight: .bold)).foregroundColor(.white)
+                    Image(systemName: "seal.fill").font(.system(size: 54)).foregroundColor(.neon.opacity(0.28))
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("XÁC THỰC THÀNH CÔNG")
-                        .font(.system(size: 15, weight: .heavy)).foregroundColor(.white)
-                    Text("Phiên truy cập đã được mở")
-                        .font(.system(size: 13)).foregroundColor(.subText)
+                    Text("XÁC THỰC THÀNH CÔNG").font(.system(size: 14, weight: .heavy)).foregroundColor(.white)
+                    Text("Phiên truy cập đã được mở").font(.system(size: 12)).foregroundColor(.subText)
                 }
                 Spacer(minLength: 0)
-                Circle().fill(Color.okGreen).frame(width: 11, height: 11)
-                    .shadow(color: .okGreen, radius: 7)
+                Circle().fill(Color.okGreen).frame(width: 10, height: 10).shadow(color: .okGreen, radius: 7)
                     .opacity(dotOn ? 1 : 0.35)
                     .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: dotOn)
             }
-            .padding(.horizontal, 14).padding(.vertical, 12)
-            .glass(25)
+            .padding(.horizontal, 14).padding(.vertical, 11).glass(23)
             .onAppear { dotOn = true }
 
-            SectionDivider(title: "◆ TRUNG TÂM ỨNG DỤNG ◆")
-                .padding(.vertical, 5)
-
-            HomeNavigationCard(title: "Tài khoản", subtitle: "Thông tin và trạng thái phiên",
-                               symbol: "person.crop.circle", destination: .account)
-            HomeNavigationCard(title: "Cài đặt", subtitle: "Tùy chỉnh giao diện ứng dụng",
-                               symbol: "slider.horizontal.3", destination: .settings)
-            HomeNavigationCard(title: "Trợ giúp", subtitle: "Hướng dẫn sử dụng và hỗ trợ",
-                               symbol: "questionmark.circle", destination: .help)
-
-            // Giữ quyền truy cập các mục FFVN/FIXBAN hiện có mà không chiếm bố cục trang chủ.
-            Button {
-                withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
-                    showFeatures.toggle()
-                }
-                app.impact()
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "square.grid.2x2.fill")
-                    Text(showFeatures ? "THU GỌN CHỨC NĂNG" : "MỞ CHỨC NĂNG FFVN / FIXBAN")
-                    Image(systemName: showFeatures ? "chevron.up" : "chevron.down")
-                }
-                .font(.system(size: 11, weight: .bold)).kerning(1.2)
-                .foregroundColor(.neonSoft)
-                .frame(maxWidth: .infinity).padding(.vertical, 13)
-            }
-            .buttonStyle(.plain)
-
-            if showFeatures {
-                TabPill().frame(maxWidth: .infinity)
-                FeatCard(title: "Aim Cổ", subtitle: "Ngắm vào vùng cổ", symbolOff: "scope", symbolOn: "scope", isOn: $app.aimCo)
-                FeatCard(title: "Aim Head", subtitle: "Ngắm vào đầu", symbolOff: "person.fill.viewfinder", symbolOn: "person.fill.viewfinder", isOn: $app.aimHead)
-                FeatCard(title: "Aimlock", subtitle: "Khóa mục tiêu", symbolOff: "lock.open.fill", symbolOn: "lock.fill", isOn: $app.aimLock)
-            }
+            SectionDivider(title: "◆ CHỨC NĂNG ◆").padding(.vertical, 3)
+            FeatCard(title: "Aim Cổ", subtitle: "Ngắm vào vùng cổ", symbolOff: "scope", symbolOn: "scope", isOn: $app.aimCo)
+            FeatCard(title: "AimLock", subtitle: "Khóa mục tiêu", symbolOff: "lock.open.fill", symbolOn: "lock.fill", isOn: $app.aimLock)
+            FeatCard(title: "AimHead", subtitle: "Ngắm vào đầu", symbolOff: "person.fill.viewfinder", symbolOn: "person.fill.viewfinder", isOn: $app.aimHead)
 
             HStack(spacing: 12) {
                 Rectangle().fill(Color.neon.opacity(0.7)).frame(height: 1)
-                Image(systemName: "fanblades.fill").font(.system(size: 20)).foregroundColor(.sharRed)
+                Image(systemName: "fanblades.fill").font(.system(size: 19)).foregroundColor(.sharRed)
                 Rectangle().fill(Color.neon.opacity(0.7)).frame(height: 1)
-            }.padding(.top, 7)
-            Text("S A S U K E  ·  i O S")
-                .font(.system(size: 10, weight: .medium)).kerning(4)
-                .foregroundColor(.subText).frame(maxWidth: .infinity)
-                .padding(.bottom, 8)
+            }.padding(.top, 5)
+            Text("S A S U K E  ·  i O S").font(.system(size: 10, weight: .medium)).kerning(4)
+                .foregroundColor(.subText).frame(maxWidth: .infinity).padding(.bottom, 8)
         }
     }
 }
@@ -821,6 +789,7 @@ struct RootView: View {
 
             VStack(spacing: 12) {
                 HeaderCard().padding(.horizontal, 16)
+                TabPill().frame(maxWidth: .infinity)
                 
 
                 ScrollView(showsIndicators: false) {
