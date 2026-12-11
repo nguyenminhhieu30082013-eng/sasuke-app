@@ -36,19 +36,24 @@ jobs:
           FILE_IO="$PACKAGE_DIR/Sources/PatchCore/PatchFileIO.swift"
           export FILE_IO
           test -f "$FILE_IO" || { echo "::error::PatchFileIO.swift missing from 5013 archive"; exit 1; }
+          # Rename the existing helper and its call sites; do not add a duplicate helper.
           sed -i '' 's/mode(of:/fileMode(of:/g' "$FILE_IO"
-          # Build-only helper added to the extracted copy; uploaded ZIP remains untouched.
-          cat >> "$FILE_IO" <<'SWIFT'
+          # Initialize the stored URL in PatchFileInput. The uploaded ZIP is never modified.
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
 
-          private func fileMode(of url: URL) throws -> UInt16? {
-              let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
-              return (attributes[.posixPermissions] as? NSNumber)?.uint16Value
-          }
-          SWIFT
-          # Fix the 5013 initializer: retain the URL on the file handle wrapper.
-          sed -n '24,50p' "$FILE_IO"
-          python3 -c 'import os,pathlib; p=pathlib.Path(os.environ["FILE_IO"]); lines=p.read_text().splitlines(); hits=[i for i,line in enumerate(lines) if "public init(url:" in line]; assert len(hits)==1, "Expected one PatchFileInput initializer line, found "+str(len(hits)); lines.insert(hits[0]+1,"        self.url = url"); p.write_text("\n".join(lines)+"\n")'
-          grep -n -A8 'public init(url: URL)' "$FILE_IO"
+          source = Path(os.environ["FILE_IO"])
+          lines = source.read_text().splitlines()
+          matches = [i for i, line in enumerate(lines) if "public init(url:" in line]
+          if len(matches) != 1:
+              raise SystemExit(f"Expected one PatchFileInput initializer, found {len(matches)}")
+          insert_at = matches[0] + 1
+          if insert_at >= len(lines) or "self.url = url" not in lines[insert_at]:
+              lines.insert(insert_at, "        self.url = url")
+          source.write_text("\n".join(lines) + "\n")
+          PY
+          grep -n -A8 'public init(url:' "$FILE_IO"
           grep -n 'fileMode(of:' "$FILE_IO"
           test -f "$PACKAGE_DIR/Package.swift" || { echo "::error::Package.swift not found in 5013 archive"; exit 1; }
           echo "----- 5013 Package.swift -----"
