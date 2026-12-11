@@ -5,9 +5,8 @@ options:
     iOS: "16.0"
   createIntermediateGroups: true
 
-packages:
-  PatchCore:
-    path: PatchCore
+localPackages:
+  - PatchCore
 
 targets:
   SASUKE:
@@ -15,10 +14,8 @@ targets:
     platform: iOS
     deploymentTarget: "16.0"
     sources:
-      - path: Sources/SASUKEApp
-        excludes:
-          - WQFiles_ffvn_core_files/**
-          - Localizable.strings
+      - Sources/SASUKEApp/KeyAuthGate.swift
+      - Sources/SASUKEApp/SASUKEApp.swift
     info:
       properties:
         CFBundleDisplayName: SASUKE
