@@ -140,7 +140,7 @@ struct WQFilesSafeManager: View {
                 if !isDirectory {
                     Button("Xem nội dung", systemImage: "doc.text.magnifyingglass") { showPreview(url) }
                 }
-                Button("Xóa", systemImage: "trash", role: .destructive) { deleteItem(url) }
+                Button(role: .destructive) { deleteItem(url) } label: { Label("Xóa", systemImage: "trash") }
             } label: {
                 Image(systemName: "ellipsis").padding(6)
             }
