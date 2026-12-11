@@ -247,10 +247,10 @@ struct HeaderEye: View {
                 }
             }
             SharinganView()
-                .frame(width: 48, height: 48)
+                .frame(width: 52, height: 52)
                 .overlay(Circle().stroke(Color.neon.opacity(0.55), lineWidth: 3).padding(-3))
         }
-        .frame(width: 48, height: 48)
+        .frame(width: 62, height: 62)
     }
 }
 
@@ -284,14 +284,14 @@ struct BackgroundView: View {
     var body: some View {
         GeometryReader { g in
             ZStack {
-                if UIImage(named: "sasuke") != nil {
-                    Image("sasuke").resizable().scaledToFill()
-                        .frame(width: g.size.width, height: g.size.height, alignment: .top).clipped()
+                if let bg = UIImage(named: "sasuke") ?? UIImage(contentsOfFile: Bundle.main.path(forResource: "sasuke", ofType: "PNG") ?? "") {
+                    Image(uiImage: bg).resizable().scaledToFill()
+                        .frame(width: g.size.width, height: g.size.height, alignment: .center).clipped()
                 } else {
                     RadialGradient(colors: [Color(red: 0.30, green: 0.11, blue: 0.58), Color(red: 0.02, green: 0, blue: 0.05)],
                                    center: .init(x: 0.5, y: 0.3), startRadius: 0, endRadius: g.size.height * 0.7)
                 }
-                LinearGradient(colors: [Color.black.opacity(0.05), Color.black.opacity(0.35), Color.black.opacity(0.8)],
+                LinearGradient(colors: [Color.black.opacity(0.02), Color.black.opacity(0.14), Color.black.opacity(0.42)],
                                startPoint: .top, endPoint: .bottom)
             }
             .scaleEffect(zoom ? 1.1 : 1.02)
@@ -364,6 +364,7 @@ struct KeyTimeView: View {
                     .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: bob)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .onAppear { bob = true }
     }
 }
@@ -387,8 +388,10 @@ struct HeaderCard: View {
                 .frame(width: 1)
             KeyTimeView()
         }
-        .padding(.horizontal, 16).padding(.vertical, 14)
+        .padding(.horizontal, 16)
+        .frame(height: 112)
         .glass()
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -410,7 +413,7 @@ struct TabPill: View {
                     Text(names[i]).font(.system(size: 12, weight: .bold)).kerning(1)
                         .foregroundColor(app.tab == i ? .white : .subText)
                 }
-                .frame(maxWidth: .infinity).frame(height: 30)
+                .frame(maxWidth: .infinity).frame(height: 34)
                 .contentShape(Rectangle())
                 .onTapGesture {
                     withAnimation(.spring(response: 0.5, dampingFraction: 0.65)) { app.tab = i }
@@ -550,7 +553,7 @@ struct HomePage: View {
             .padding(.horizontal, 18).padding(.vertical, 14)
             .glass()
 
-            Spacer().frame(height: 30)
+            Spacer().frame(height: 42)
 
             // Xác thực
             HStack(spacing: 14) {
