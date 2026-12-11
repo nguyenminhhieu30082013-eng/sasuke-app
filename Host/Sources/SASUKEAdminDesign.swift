@@ -648,6 +648,8 @@ struct SettingsPage: View {
 }
 
 struct HelpPage: View {
+    @EnvironmentObject var app: AppState
+
     var body: some View {
         VStack(spacing: 12) {
             PageTitle(text: "Trợ giúp")
@@ -657,6 +659,31 @@ struct HelpPage: View {
                 RowItem(title: "2. Bật chức năng", sub: "Gạt công tắc Sharingan ở từng chức năng") { EmptyView() }
             }
             .glass()
+
+            SectionDivider(title: "CÔNG CỤ 5013")
+            Button(action: app.onOpenPatchCenter) {
+                RowItem(title: "Patch Center 5013", sub: "Nhập, áp dụng, sao lưu và khôi phục patch") {
+                    Image(systemName: "square.stack.3d.up.fill").foregroundColor(.neonSoft)
+                }
+                .glass()
+            }
+            .buttonStyle(.plain)
+
+            Button(action: app.onOpenRepositoryFiles) {
+                RowItem(title: "Thư viện tệp 5013", sub: "Thông tin gói source đang tích hợp") {
+                    Image(systemName: "doc.zipper").foregroundColor(.neonSoft)
+                }
+                .glass()
+            }
+            .buttonStyle(.plain)
+
+            Button(action: app.onOpenOfflineLibrary) {
+                RowItem(title: "Thư viện ngoại tuyến", sub: "Hướng dẫn và thông tin sử dụng") {
+                    Image(systemName: "books.vertical.fill").foregroundColor(.neonSoft)
+                }
+                .glass()
+            }
+            .buttonStyle(.plain)
         }
     }
 }
