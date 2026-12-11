@@ -1,0 +1,27 @@
+name: SASUKE
+options:
+  deploymentTarget:
+    iOS: "16.0"
+packages:
+  PatchCorePackage:
+    path: ../source/5013-patch-core
+targets:
+  SASUKE:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    dependencies:
+      - package: PatchCorePackage
+        product: PatchCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tinhbatluc.sasuke
+        PRODUCT_NAME: SASUKE
+        SWIFT_VERSION: "5.0"
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: SASUKE
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        CODE_SIGNING_ALLOWED: NO
