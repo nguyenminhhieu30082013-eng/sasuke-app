@@ -758,7 +758,7 @@ struct SASUKEHomeView: View {
     @AppStorage("sasuke.ffvn.aimhead.ui") private var aimHeadUIEnabled = false
     @State private var glow = false
     @State private var showingRepositoryFiles = false
-    @State private var showing3105PatchCenter = false
+    @State private var showing5013PatchCenter = false
     @State private var showingOfflineLibrary = false
     @State private var featureOperationStatus = "Các công tắc chỉ quản lý cấu hình giao diện trong SASUKE."
     private let purple = Color(red: 0.66, green: 0.33, blue: 0.97)
@@ -819,7 +819,7 @@ struct SASUKEHomeView: View {
             RepositoryFilesView()
                 .preferredColorScheme(.dark)
         }
-        .sheet(isPresented: $showing3105PatchCenter) {
+        .sheet(isPresented: $showing5013PatchCenter) {
             ThreeOneFivePatchCenterView()
                 .preferredColorScheme(.dark)
         }
@@ -1120,10 +1120,10 @@ struct SASUKEHomeView: View {
                     .frame(width: 48, height: 48)
                     .background(purple.opacity(0.28), in: RoundedRectangle(cornerRadius: 14))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Thư viện tệp 3105")
+                    Text("Thư viện tệp 5013")
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(.white)
-                    Text("Xem tài liệu và thông tin từ repository 3105.")
+                    Text("Xem tài liệu và thông tin từ gói source 5013.")
                         .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.62))
                 }
@@ -1140,7 +1140,7 @@ struct SASUKEHomeView: View {
 
     private var threeOneFivePatchCenterCard: some View {
         Button {
-            showing3105PatchCenter = true
+            showing5013PatchCenter = true
         } label: {
             HStack(spacing: 13) {
                 Image(systemName: "square.stack.3d.up.fill")
@@ -1149,10 +1149,10 @@ struct SASUKEHomeView: View {
                     .frame(width: 48, height: 48)
                     .background(purple.opacity(0.28), in: RoundedRectangle(cornerRadius: 14))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("3105 Patch Center")
+                    Text("5013 Patch Center")
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(.white)
-                    Text("Đọc danh mục patch và áp dụng cấu hình an toàn trong SASUKE.")
+                    Text("Xem thông tin gói PatchCore 5013 được liên kết với SASUKE.")
                         .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.62))
                         .multilineTextAlignment(.leading)
