@@ -288,7 +288,7 @@ struct BackgroundView: View {
         GeometryReader { g in
             ZStack {
                 if UIImage(named: "background") != nil {
-                    Image("background").resizable().scaledToFill()
+                    Image(uiImage: UIImage(named: "sasuke") ?? UIImage(named: "background")!).resizable().scaledToFill()
                         .frame(width: g.size.width, height: g.size.height, alignment: .top).clipped()
                 } else {
                     RadialGradient(colors: [Color(red: 0.30, green: 0.11, blue: 0.58), Color(red: 0.02, green: 0, blue: 0.05)],
@@ -538,50 +538,141 @@ struct SectionDivider: View {
 struct HomePage: View {
     @EnvironmentObject var app: AppState
     @State private var dotOn = false
+    @State private var showFeatures = false
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // Chào mừng (khung kính như khung tên app)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("CHÀO MỪNG TRỞ LẠI").font(.system(size: 12, weight: .bold)).kerning(5).foregroundColor(.neonSoft)
-                Rectangle().fill(LinearGradient(colors: [.neon, .clear], startPoint: .leading, endPoint: .trailing)).frame(height: 2)
-                Text("Sẵn sàng khám phá?").font(.custom("Kaushan Script", size: 28)).foregroundColor(.white)
-                    .shadow(color: Color.neon.opacity(0.7), radius: 8).padding(.top, 4)
+        VStack(alignment: .leading, spacing: 13) {
+            // Lời chào nằm trực tiếp trên hình nền như ảnh tham chiếu
+            VStack(alignment: .leading, spacing: 7) {
+                Text("CHÀO MỪNG TRỞ LẠI")
+                    .font(.system(size: 12, weight: .bold)).kerning(4)
+                    .foregroundColor(.neonSoft)
+                Rectangle()
+                    .fill(LinearGradient(colors: [.neon, .clear], startPoint: .leading, endPoint: .trailing))
+                    .frame(height: 2)
+                Text("Sẵn sàng khám phá?")
+                    .font(.custom("Kaushan Script", size: 29))
+                    .foregroundColor(.white)
+                    .shadow(color: Color.neon.opacity(0.8), radius: 9)
+                    .padding(.top, 5)
                 Text("Quản lý và tùy chỉnh trải nghiệm ứng dụng SASUKE.")
-                    .font(.system(size: 14)).foregroundColor(.subText)
+                    .font(.system(size: 14)).foregroundColor(.white.opacity(0.88))
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 18).padding(.vertical, 14)
-            .glass()
+            .padding(.horizontal, 5).padding(.top, 3).padding(.bottom, 12)
 
-            Spacer().frame(height: 30)
-
-            // Xác thực
+            // Trạng thái xác thực
             HStack(spacing: 14) {
-                Image(systemName: "lock.shield.fill").font(.system(size: 24)).foregroundColor(.white)
-                    .frame(width: 52, height: 52)
-                    .background(RoundedRectangle(cornerRadius: 16).fill(Color.neonDeep.opacity(0.45)))
-                    .shadow(color: Color.neon.opacity(0.6), radius: 10)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("XÁC THỰC THÀNH CÔNG").font(.system(size: 16, weight: .bold))
-                    Text("Phiên truy cập đã được mở").font(.system(size: 14)).foregroundColor(.subText)
+                ZStack {
+                    Circle().fill(Color.neonDeep.opacity(0.35)).frame(width: 62, height: 62)
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 25, weight: .bold)).foregroundColor(.white)
+                    Image(systemName: "seal.fill")
+                        .font(.system(size: 62)).foregroundColor(.neon.opacity(0.28))
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("XÁC THỰC THÀNH CÔNG")
+                        .font(.system(size: 15, weight: .heavy)).foregroundColor(.white)
+                    Text("Phiên truy cập đã được mở")
+                        .font(.system(size: 13)).foregroundColor(.subText)
                 }
                 Spacer(minLength: 0)
-                Circle().fill(Color.okGreen).frame(width: 12, height: 12)
-                    .shadow(color: .okGreen, radius: 6).opacity(dotOn ? 1 : 0.35)
-                    .animation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: dotOn)
+                Circle().fill(Color.okGreen).frame(width: 11, height: 11)
+                    .shadow(color: .okGreen, radius: 7)
+                    .opacity(dotOn ? 1 : 0.35)
+                    .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: dotOn)
             }
-            .padding(.horizontal, 16).padding(.vertical, 14).glass()
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .glass(25)
             .onAppear { dotOn = true }
 
-            SectionDivider(title: "◆ CHỨC NĂNG ◆")
+            SectionDivider(title: "◆ TRUNG TÂM ỨNG DỤNG ◆")
+                .padding(.vertical, 5)
 
-            FeatCard(title: "Aim Cổ", subtitle: "Ngắm vào vùng cổ", symbolOff: "scope", symbolOn: "scope", isOn: $app.aimCo)
-            FeatCard(title: "Aim Head", subtitle: "Ngắm vào đầu", symbolOff: "person.fill.viewfinder", symbolOn: "person.fill.viewfinder", isOn: $app.aimHead)
-            FeatCard(title: "Aimlock", subtitle: "Khóa mục tiêu", symbolOff: "lock.open.fill", symbolOn: "lock.fill", isOn: $app.aimLock)
+            HomeNavigationCard(title: "Tài khoản", subtitle: "Thông tin và trạng thái phiên",
+                               symbol: "person.crop.circle", destination: .account)
+            HomeNavigationCard(title: "Cài đặt", subtitle: "Tùy chỉnh giao diện ứng dụng",
+                               symbol: "slider.horizontal.3", destination: .settings)
+            HomeNavigationCard(title: "Trợ giúp", subtitle: "Hướng dẫn sử dụng và hỗ trợ",
+                               symbol: "questionmark.circle", destination: .help)
 
-            Text("SASUKE · iOS").font(.system(size: 11)).kerning(5).foregroundColor(.subText)
-                .frame(maxWidth: .infinity).padding(.top, 8)
+            // Giữ quyền truy cập các mục FFVN/FIXBAN hiện có mà không chiếm bố cục trang chủ.
+            Button {
+                withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
+                    showFeatures.toggle()
+                }
+                app.impact()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "square.grid.2x2.fill")
+                    Text(showFeatures ? "THU GỌN CHỨC NĂNG" : "MỞ CHỨC NĂNG FFVN / FIXBAN")
+                    Image(systemName: showFeatures ? "chevron.up" : "chevron.down")
+                }
+                .font(.system(size: 11, weight: .bold)).kerning(1.2)
+                .foregroundColor(.neonSoft)
+                .frame(maxWidth: .infinity).padding(.vertical, 13)
+            }
+            .buttonStyle(.plain)
+
+            if showFeatures {
+                TabPill().frame(maxWidth: .infinity)
+                FeatCard(title: "Aim Cổ", subtitle: "Ngắm vào vùng cổ", symbolOff: "scope", symbolOn: "scope", isOn: $app.aimCo)
+                FeatCard(title: "Aim Head", subtitle: "Ngắm vào đầu", symbolOff: "person.fill.viewfinder", symbolOn: "person.fill.viewfinder", isOn: $app.aimHead)
+                FeatCard(title: "Aimlock", subtitle: "Khóa mục tiêu", symbolOff: "lock.open.fill", symbolOn: "lock.fill", isOn: $app.aimLock)
+            }
+
+            HStack(spacing: 12) {
+                Rectangle().fill(Color.neon.opacity(0.7)).frame(height: 1)
+                Image(systemName: "fanblades.fill").font(.system(size: 20)).foregroundColor(.sharRed)
+                Rectangle().fill(Color.neon.opacity(0.7)).frame(height: 1)
+            }.padding(.top, 7)
+            Text("S A S U K E  ·  i O S")
+                .font(.system(size: 10, weight: .medium)).kerning(4)
+                .foregroundColor(.subText).frame(maxWidth: .infinity)
+                .padding(.bottom, 8)
         }
+    }
+}
+
+struct HomeNavigationCard: View {
+    @EnvironmentObject var app: AppState
+    let title: String
+    let subtitle: String
+    let symbol: String
+    let destination: AppPage
+
+    var body: some View {
+        Button {
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.78)) {
+                app.page = destination
+            }
+            app.impact()
+            app.strike()
+        } label: {
+            HStack(spacing: 15) {
+                ZStack {
+                    Circle().fill(Color.neonDeep.opacity(0.26)).frame(width: 62, height: 62)
+                    Circle().stroke(Color.neon.opacity(0.65), lineWidth: 1.5).frame(width: 54, height: 54)
+                    Image(systemName: symbol).font(.system(size: 27, weight: .medium))
+                        .foregroundColor(.white)
+                        .shadow(color: .neon, radius: 7)
+                }
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(title).font(.system(size: 17, weight: .bold)).foregroundColor(.white)
+                    Text(subtitle).font(.system(size: 13)).foregroundColor(.subText)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 21, weight: .bold))
+                    .foregroundColor(.neonSoft)
+            }
+            .padding(.horizontal, 15).padding(.vertical, 11)
+            .contentShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .glass(25)
     }
 }
 
@@ -726,7 +817,7 @@ struct RootView: View {
 
             VStack(spacing: 12) {
                 HeaderCard().padding(.horizontal, 16)
-                if app.page == .home { TabPill().transition(.move(edge: .top).combined(with: .opacity)) }
+                
 
                 ScrollView(showsIndicators: false) {
                     Group {
