@@ -112,12 +112,9 @@ final class AppState: ObservableObject {
     }
 }
 
-// MARK: - App
-@main
-struct SasukeAdminApp: App {
-    var body: some Scene {
-        WindowGroup { RootView() }
-    }
+// RootView được mở bởi entry point SASUKEApp.swift của project.
+struct ContentView: View {
+    var body: some View { RootView() }
 }
 
 // MARK: - Tiện ích
@@ -716,6 +713,7 @@ struct BottomBar: View {
 // MARK: - Màn hình gốc
 struct RootView: View {
     @StateObject private var app = AppState()
+    @State private var showPatchCore = false
     private let lightningTimer = Timer.publish(every: 7, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -764,6 +762,12 @@ struct RootView: View {
         }
         .environmentObject(app)
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $showPatchCore) {
+            PatchCoreManagerView()
+        }
+        .onChange(of: app.tab) { newValue in
+            if newValue == 1 { showPatchCore = true }
+        }
         .onReceive(lightningTimer) { _ in if Bool.random() { app.strike() } }
     }
 }
