@@ -17,6 +17,8 @@ targets:
     sources:
       - path: sasuke.PNG
         buildPhase: resources
+      - path: Sources/SASUKEApp/WQFiles-main.zip
+        buildPhase: resources
       - path: Sources/SASUKEApp/KeyAuthGate.swift
       - path: Sources/SASUKEApp/SASUKEApp.swift
       - path: Sources/SASUKEApp/WQFilesSafeManager.swift
