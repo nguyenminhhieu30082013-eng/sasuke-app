@@ -7,7 +7,7 @@ options:
 
 packages:
   PatchCore:
-    path: PatchCore
+    path: ./PatchCore
 
 targets:
   SASUKE:
@@ -15,7 +15,7 @@ targets:
     platform: iOS
     deploymentTarget: "16.0"
     sources:
-      - path: Sources/SASUKEApp
+      - path: ./Sources/SASUKEApp
         excludes:
           - WQFiles_ffvn_core_files/**
           - Localizable.strings
