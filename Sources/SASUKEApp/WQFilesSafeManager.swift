@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct WQFilesSafeManager: View {
     @State private var currentFolder: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     @State private var entries: [URL] = []
+    @State private var searchText = ""
     @State private var importing = false
     @State private var creatingFolder = false
     @State private var renaming: URL?
@@ -18,10 +19,28 @@ struct WQFilesSafeManager: View {
 
     private let fm = FileManager.default
     private var root: URL { fm.urls(for: .documentDirectory, in: .userDomainMask)[0] }
+    private var filteredEntries: [URL] {
+        guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return entries }
+        return entries.filter { $0.lastPathComponent.localizedCaseInsensitiveContains(searchText) }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             PageTitle(text: "Kho tệp SASUKE")
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundColor(.neonSoft)
+                TextField("Tìm tệp hoặc thư mục", text: $searchText)
+                    .font(.system(size: 12)).autocorrectionDisabled()
+                if !searchText.isEmpty {
+                    Button { searchText = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .foregroundColor(.subText)
+                }
+                Button { reload() } label: { Image(systemName: "arrow.clockwise") }
+                    .foregroundColor(.neonSoft).accessibilityLabel("Làm mới")
+            }
+            .padding(10)
+            .background(Color.white.opacity(0.06))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
             VStack(spacing: 10) {
                 HStack {
                     Button { goUp() } label: {
@@ -60,7 +79,7 @@ struct WQFilesSafeManager: View {
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 24)
                 } else {
-                    ForEach(entries, id: \.path) { url in
+                    ForEach(filteredEntries, id: \.path) { url in
                         entryRow(url)
                         Divider().overlay(Color.neon.opacity(0.14))
                     }
@@ -267,6 +286,12 @@ struct WQFilesSafeManager: View {
 
         do {
             let data = try Data(contentsOf: url)
+            if ext == "json", let object = try? JSONSerialization.jsonObject(with: data),
+               let pretty = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys]),
+               let formatted = String(data: pretty, encoding: .utf8) {
+                previewText = formatted
+                return
+            }
             if ext == "strings" || ext == "plist" {
                 var format = PropertyListSerialization.PropertyListFormat.binary
                 if let object = try? PropertyListSerialization.propertyList(from: data, options: [], format: &format),
