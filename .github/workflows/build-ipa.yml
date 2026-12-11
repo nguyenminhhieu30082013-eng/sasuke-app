@@ -13,26 +13,29 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Verify and extract 5013 source
+      - name: Verify and inspect 5013 source archive
         shell: bash
         run: |
           set -euo pipefail
           ZIP="5013-patch-core-ios16-27.3.zip"
-          test -f "$ZIP" || { echo "::error::Missing $ZIP"; exit 1; }
+          test -s "$ZIP" || { echo "::error::Missing or empty $ZIP"; exit 1; }
+          echo "Archive metadata:"
+          /usr/bin/file "$ZIP"
+          /usr/bin/unzip -t "$ZIP"
           mkdir -p source
           unzip -q "$ZIP" -d source
-          echo "Archive contents:"
-          find source -maxdepth 4 -type f | head -250
+          echo "Archive file tree:"
+          find source -maxdepth 5 -type f | sort | head -400
           PROJECT="$(find source -name '*.xcodeproj' -print -quit)"
           WORKSPACE="$(find source -name '*.xcworkspace' -print -quit)"
           if [[ -z "$PROJECT" && -z "$WORKSPACE" ]]; then
-            echo "::error::The 5013 ZIP contains no .xcodeproj or .xcworkspace. It may be a patch/source-only archive and must be integrated into an Xcode project before IPA compilation."
+            echo "::error::5013 archive has no .xcodeproj or .xcworkspace; cannot produce an IPA until it is integrated into an Xcode project."
             exit 1
           fi
           if [[ -n "$WORKSPACE" ]]; then
