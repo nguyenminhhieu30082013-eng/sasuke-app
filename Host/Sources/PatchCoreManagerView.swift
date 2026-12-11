@@ -141,6 +141,10 @@ struct PatchCoreManagerView: View {
             Text("Quản lý gói patch, áp dụng có sao lưu và khôi phục bằng PatchCore.")
                 .font(.system(size: 12))
                 .foregroundStyle(.white.opacity(0.7))
+            Text("SOURCE: 5013-patch-core-ios16-27.3.zip")
+                .font(.system(size: 9, weight: .heavy))
+                .tracking(1.0)
+                .foregroundStyle(purple.opacity(0.9))
         }
         .padding(16)
         .panelStyle(purple: purple)
