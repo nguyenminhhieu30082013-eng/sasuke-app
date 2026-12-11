@@ -5,4 +5,4 @@
 #import <Foundation/Foundation.h>
 #include "worse_query.h"
 #include "pathleak.h"
-#import "WQAccess.h"
+
