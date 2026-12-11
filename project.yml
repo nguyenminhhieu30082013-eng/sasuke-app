@@ -23,7 +23,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.tinhbatluc.sasuke
         PRODUCT_NAME: SASUKE
         SWIFT_VERSION: "5.9"
-        INFOPLIST_KEY_CFBundleDisplayName: SASUKE
+        INFOPLIST_KEY_CFBundleDisplayName: SASUKE ADMIN
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
