@@ -101,5 +101,3 @@ jobs:
           path: build/SASUKE-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
-
-đây là dự án của tôi bạn tinh chỉnh swift để không bị lỗi nhé
