@@ -287,8 +287,12 @@ struct BackgroundView: View {
     var body: some View {
         GeometryReader { g in
             ZStack {
-                if (UIImage(named: "sasuke") ?? UIImage(named: "background")) != nil {
-                    Image(uiImage: UIImage(named: "sasuke") ?? UIImage(named: "background")!).resizable().scaledToFill()
+                if let imageURL = Bundle.main.url(forResource: "sasuke", withExtension: "PNG"),
+                   let backgroundImage = UIImage(contentsOfFile: imageURL.path) {
+                    Image(uiImage: backgroundImage).resizable().scaledToFill()
+                        .frame(width: g.size.width, height: g.size.height, alignment: .top).clipped()
+                } else if let fallbackImage = UIImage(named: "sasuke") ?? UIImage(named: "background") {
+                    Image(uiImage: fallbackImage).resizable().scaledToFill()
                         .frame(width: g.size.width, height: g.size.height, alignment: .top).clipped()
                 } else {
                     RadialGradient(colors: [Color(red: 0.30, green: 0.11, blue: 0.58), Color(red: 0.02, green: 0, blue: 0.05)],
