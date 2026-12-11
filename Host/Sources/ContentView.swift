@@ -274,7 +274,10 @@ struct SharinganToggle: View {
         .shadow(color: isOn ? Color.sharRed.opacity(0.55) : .clear, radius: 8)
         .animation(.spring(response: 0.55, dampingFraction: 0.6), value: isOn)
         .contentShape(Capsule())
-        .onTapGesture { if interactive { isOn.toggle() } }
+        .if(interactive) { view in
+            view.onTapGesture { isOn.toggle() }
+        }
+        .allowsHitTesting(interactive)
     }
 }
 
@@ -494,20 +497,7 @@ struct FeatCard: View {
     @State private var pop = false
 
     var body: some View {
-        HStack(spacing: 14) {
-            FeatIcon(symbolOff: symbolOff, symbolOn: symbolOn, isOn: isOn, pop: pop)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 19, weight: .bold))
-                    .shadow(color: isOn ? Color.neon.opacity(0.9) : .clear, radius: 8)
-                Text(subtitle).font(.system(size: 14)).foregroundColor(.subText)
-            }
-            Spacer(minLength: 0)
-            SharinganToggle(isOn: $isOn, interactive: false)
-        }
-        .padding(.horizontal, 16).padding(.vertical, 14)
-        .glass()
-        .contentShape(Rectangle())
-        .onTapGesture {
+        Button {
             isOn.toggle()
             pop = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { pop = false }
@@ -515,7 +505,23 @@ struct FeatCard: View {
             isOn ? app.success() : app.impact()
             app.strike()
             app.featureChanged(title, isOn: isOn)
+        } label: {
+            HStack(spacing: 14) {
+                FeatIcon(symbolOff: symbolOff, symbolOn: symbolOn, isOn: isOn, pop: pop)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.system(size: 19, weight: .bold))
+                        .shadow(color: isOn ? Color.neon.opacity(0.9) : .clear, radius: 8)
+                    Text(subtitle).font(.system(size: 14)).foregroundColor(.subText)
+                }
+                Spacer(minLength: 0)
+                SharinganToggle(isOn: $isOn, interactive: false)
+                    .allowsHitTesting(false)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 14)
+            .glass()
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 }
 
