@@ -32,8 +32,10 @@ jobs:
         run: |
           echo "=== SOURCE TREE ==="
           find PatchCore -maxdepth 5 -type f | sort
-          echo "=== CONTAINER / FILE / PATCH REFERENCES ==="
-          grep -R -n -E "com\\.garena\\.ffvn|containerURL|containerIdentifier|FileManager|PatchFileIO|applyPatch|readFile|writeFile|directory" PatchCore/Sources || true
+          for FILE in PatchCore/README.md PatchCore/Sources/PatchCore/PatchContainerResolver.swift PatchCore/Sources/PatchCore/PatchFreeFireAccess.swift PatchCore/Sources/PatchCore/PatchWorkspaceService.swift PatchCore/Sources/PatchCore/PatchModels.swift PatchCore/Sources/PatchCore/PatchTransaction.swift; do
+            echo "===== $FILE ====="
+            cat "$FILE"
+          done
 
       - name: Inspect PatchFileIO initializer
         run: |
