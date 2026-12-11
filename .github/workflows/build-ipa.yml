@@ -19,22 +19,10 @@ jobs:
           mkdir -p extracted
           unzip -q "$ARCHIVE" -d extracted
           find extracted -maxdepth 6 -print | head -n 250
-          echo "===== PATCHFILEIO CONTEXT ====="
-          python3 - <<'PY'
-          from pathlib import Path
-          for p in Path("extracted").rglob("PatchFileIO.swift"):
-              lines=p.read_text().splitlines()
-              print("FILE:",p)
-              for a,b in [(125,175),(220,265)]:
-                  print(f"--- lines {a}-{b} ---")
-                  for n in range(a,min(b,len(lines))+1): print(f"{n}: {lines[n-1]}")
-          for p in Path("extracted").rglob("PatchSandboxAccess.swift"):
-              lines=p.read_text().splitlines()
-              print("FILE:",p)
-              for a,b in [(155,210)]:
-                  print(f"--- lines {a}-{b} ---")
-                  for n in range(a,min(b,len(lines))+1): print(f"{n}: {lines[n-1]}")
-          PY
+          echo "===== PatchFileIO relevant lines ====="
+          nl -ba extracted/5013-patch-core/Sources/PatchCore/PatchFileIO.swift | sed -n '1,280p' | grep -E -C 5 'mode|func '
+          echo "===== PatchSandboxAccess relevant lines ====="
+          nl -ba extracted/5013-patch-core/Sources/PatchCore/PatchSandboxAccess.swift | sed -n '1,240p' | grep -E -C 6 'bundleIdentifier|func '
       - name: Locate Xcode project
         id: locate
         run: |
