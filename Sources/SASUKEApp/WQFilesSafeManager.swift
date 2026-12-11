@@ -72,7 +72,7 @@ struct WQFilesSafeManager: View {
             .padding(14)
             .glass()
         }
-        .onAppear { copyBundledLocalizationIfAvailable(); reload() }
+        .onAppear { copyBundledLocalizationIfAvailable(); copyBundledWQArchiveIfAvailable(); reload() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             importResult(result)
         }
@@ -116,6 +116,20 @@ struct WQFilesSafeManager: View {
             try fm.copyItem(at: bundled, to: destination)
         } catch {
             alertText = "Không thể đưa Localizable.strings vào Kho tệp: \\(error.localizedDescription)"
+        }
+    }
+
+    /// Copies the WQ archive into SASUKE's Documents for browsing/export only.
+    /// The archive is not executed and does not grant access to other apps' containers.
+    private func copyBundledWQArchiveIfAvailable() {
+        guard let bundled = Bundle.main.url(forResource: "WQFiles-main", withExtension: "zip") else { return }
+        let destination = root.appendingPathComponent("WQFiles-main.zip")
+        guard !fm.fileExists(atPath: destination.path) else { return }
+        do {
+            try fm.createDirectory(at: root, withIntermediateDirectories: true)
+            try fm.copyItem(at: bundled, to: destination)
+        } catch {
+            alertText = "Không thể đưa WQFiles-main.zip vào Kho tệp: \\(error.localizedDescription)"
         }
     }
 
