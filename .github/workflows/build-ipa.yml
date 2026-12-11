@@ -31,6 +31,12 @@ jobs:
           mkdir -p source
           unzip -q "$ZIP" -d source
           PACKAGE_DIR="source/5013-patch-core"
+          # Build-only compatibility patch: keep the uploaded 5013 ZIP unchanged.
+          # Rename the helper to avoid shadowing by the optional UInt16? parameter named "mode".
+          FILE_IO="$PACKAGE_DIR/Sources/PatchCore/PatchFileIO.swift"
+          test -f "$FILE_IO" || { echo "::error::PatchFileIO.swift missing from 5013 archive"; exit 1; }
+          perl -0pi -e 's/\\bmode\\(of:/fileMode(of:/g' "$FILE_IO"
+          grep -n 'fileMode(of:' "$FILE_IO"
           test -f "$PACKAGE_DIR/Package.swift" || { echo "::error::Package.swift not found in 5013 archive"; exit 1; }
           echo "----- 5013 Package.swift -----"
           cat "$PACKAGE_DIR/Package.swift"
