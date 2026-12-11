@@ -54,24 +54,19 @@ final class AppState: ObservableObject {
     @Published var glitch = false
     @Published var awakeStart: Date = .distantPast
 
-    // KEY TIME (demo: tự đếm ngược 24 giờ, lưu lại)
+    // KEY TIME lấy từ thời hạn do Worker xác thực, không tự tạo thời hạn demo.
     let expiry: Date
     private var toastWork: DispatchWorkItem?
 
     init() {
         let saved = UserDefaults.standard.double(forKey: "sk_exp")
-        if saved > Date().timeIntervalSince1970 {
-            expiry = Date(timeIntervalSince1970: saved)
-        } else {
-            let e = Date().addingTimeInterval(86_400)
-            UserDefaults.standard.set(e.timeIntervalSince1970, forKey: "sk_exp")
-            expiry = e
-        }
+        expiry = saved > 0 ? Date(timeIntervalSince1970: saved) : .distantPast
     }
 
     func remainingText(now: Date) -> String {
+        if expiry.timeIntervalSince1970 >= 4_102_444_800 { return "VÔ THỜI HẠN" }
         let l = Int(expiry.timeIntervalSince(now))
-        guard l > 0 else { return "--:--:--" }
+        guard l > 0 else { return "ĐÃ HẾT HẠN" }
         return String(format: "%02d:%02d:%02d", l / 3600, (l / 60) % 60, l % 60)
     }
 
@@ -117,7 +112,7 @@ final class AppState: ObservableObject {
 @main
 struct SasukeAdminApp: App {
     var body: some Scene {
-        WindowGroup { RootView() }
+        WindowGroup { KeyAuthGate { RootView() } }
     }
 }
 
