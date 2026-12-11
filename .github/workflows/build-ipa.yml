@@ -36,6 +36,14 @@ jobs:
           FILE_IO="$PACKAGE_DIR/Sources/PatchCore/PatchFileIO.swift"
           test -f "$FILE_IO" || { echo "::error::PatchFileIO.swift missing from 5013 archive"; exit 1; }
           sed -i '' 's/mode(of:/fileMode(of:/g' "$FILE_IO"
+          # Build-only helper added to the extracted copy; uploaded ZIP remains untouched.
+          cat >> "$FILE_IO" <<'SWIFT'
+
+          private func fileMode(of url: URL) throws -> UInt16? {
+              let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+              return (attributes[.posixPermissions] as? NSNumber)?.uint16Value
+          }
+          SWIFT
           grep -n 'fileMode(of:' "$FILE_IO"
           test -f "$PACKAGE_DIR/Package.swift" || { echo "::error::Package.swift not found in 5013 archive"; exit 1; }
           echo "----- 5013 Package.swift -----"
