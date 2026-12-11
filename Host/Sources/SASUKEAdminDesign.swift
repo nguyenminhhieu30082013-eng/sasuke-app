@@ -288,6 +288,10 @@ struct BackgroundView: View {
                 if UIImage(named: "background") != nil {
                     Image("background").resizable().scaledToFill()
                         .frame(width: g.size.width, height: g.size.height, alignment: .top).clipped()
+                } else if let imagePath = Bundle.main.path(forResource: "sasuke", ofType: "PNG"),
+                          let backgroundImage = UIImage(contentsOfFile: imagePath) {
+                    Image(uiImage: backgroundImage).resizable().scaledToFill()
+                        .frame(width: g.size.width, height: g.size.height, alignment: .top).clipped()
                 } else {
                     RadialGradient(colors: [Color(red: 0.30, green: 0.11, blue: 0.58), Color(red: 0.02, green: 0, blue: 0.05)],
                                    center: .init(x: 0.5, y: 0.3), startRadius: 0, endRadius: g.size.height * 0.7)
@@ -443,6 +447,9 @@ struct FeatIcon: View {
                 Group {
                     if UIImage(named: "ffvn") != nil {
                         Image("ffvn").resizable().scaledToFill()
+                    } else if let imagePath = Bundle.main.path(forResource: "sasuke", ofType: "PNG"),
+                              let featureImage = UIImage(contentsOfFile: imagePath) {
+                        Image(uiImage: featureImage).resizable().scaledToFill()
                     } else {
                         RadialGradient(colors: [Color.neonDeep, Color(red: 0.06, green: 0.01, blue: 0.14)],
                                        center: .center, startRadius: 0, endRadius: 30)
@@ -626,6 +633,18 @@ struct AccountPage: View {
                 }
             }
             .glass()
+
+            Button(action: app.onLogout) {
+                HStack {
+                    Image(systemName: "rectangle.portrait.and.arrow.right")
+                    Text("Đăng xuất")
+                    Spacer()
+                }
+                .foregroundColor(.white)
+                .padding(16)
+                .glass()
+            }
+            .buttonStyle(.plain)
         }
     }
 }
