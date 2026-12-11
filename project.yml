@@ -42,9 +42,3 @@ targets:
     dependencies:
       - package: PatchCore
         product: PatchCore
-```[span_0](start_span)[span_0](end_span)
-
-### 3. Các bước chạy lại
-* Chạy `xcodegen generate` trong thư mục gốc dự án
-* Mở `.xcodeproj` trên Xcode, chọn **Product -> Clean Build Folder** (`Shift + Cmd + K`), rồi bấm **Build** (`Cmd + B`)
-
