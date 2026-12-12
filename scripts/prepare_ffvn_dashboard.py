@@ -637,3 +637,70 @@ if "private func serverExpiry(in value: Any, depth: Int = 0)" not in key_source:
     raise SystemExit("KEY TIME parser insertion failed.")
 content_view.write_text(key_source)
 print("KEY TIME now refreshes from /api/native/verify on login and saved-key restoration; supports Unix seconds, milliseconds, and ISO dates.")
+
+
+// Requested welcome/key-time/animation refinement (idempotent).
+html = html_path.read_text()
+if "id=\"sasuke-welcome-motion-refinement\"" not in html:
+    import re
+    # Remove the obsolete SOURCE 3105 / APPLY PATCH FFVN promo block as one section.
+    patterns = [
+        r'<section\\b[^>]*>(?:(?!</section>).)*?SASUKE\\s*[·•]\\s*SOURCE\\s*3105(?:(?!</section>).)*?</section>',
+        r'<div\\b[^>]*>(?:(?!</div>).)*?SASUKE\\s*[·•]\\s*SOURCE\\s*3105(?:(?!</div>).)*?</div>',
+    ]
+    for pattern in patterns:
+        html, count = re.subn(pattern, "", html, count=1, flags=re.I | re.S)
+        if count:
+            break
+
+    # Replace the post-login success heading with a short welcome-back message.
+    html = re.sub(
+        r'Xác\\s*Thực\\s*Key\\s*Thành\\s*Công',
+        'Chào mừng trở lại',
+        html,
+        flags=re.I
+    )
+
+    # Remove the redundant success caption under KEY TIME and the animated Sharingan
+    # emblem in that status row; keep the KEY TIME value/countdown itself intact.
+    html = re.sub(
+        r'<(div|span|p|small|b)[^>]*>\\s*(?:✓\\s*)?Xác\\s*Thực\\s*Key\\s*Thành\\s*Công\\s*</\\1>',
+        '',
+        html,
+        flags=re.I
+    )
+    html = re.sub(
+        r'<([a-z][a-z0-9]*)\\b[^>]*(?:class|id)=[\"\\'][^\"\\']*sharingan[^\"\\']*[\"\\'][^>]*>.*?</\\1>',
+        '',
+        html,
+        flags=re.I | re.S
+    )
+
+    motion_css = r'''
+<style id="sasuke-welcome-motion-refinement">
+/* A consistent, restrained motion language across the dashboard. */
+@keyframes sasukePageEnter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sasukeSoftGlow{0%,100%{box-shadow:0 0 0 rgba(168,85,247,0)}50%{box-shadow:0 0 20px rgba(168,85,247,.18)}}
+@keyframes sasukeWelcomeIn{from{opacity:0;transform:translateY(7px) scale(.985);filter:blur(3px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+.page.show{animation:sasukePageEnter .42s cubic-bezier(.2,.7,.2,1) both}
+.page.show .glass,.page.show .patch-card,.page.show .ffvn-files-entry,.page.show .ffvn-patch-manager,.page.show .sasuke-profile-head{animation:sasukePageEnter .48s ease both}
+button,.nv,.patch-toggle,.ffvn-files-entry,.ffvn-patch-manager{transition:transform .2s ease,filter .2s ease,box-shadow .25s ease,border-color .2s ease}
+button:active,.nv:active,.patch-toggle:active{transform:scale(.975)}
+button:focus-visible,.nv:focus-visible{outline:2px solid #d8b4fe;outline-offset:3px}
+.sasuke-welcome-message{animation:sasukeWelcomeIn .65s cubic-bezier(.2,.7,.2,1) both;text-shadow:0 0 18px #a855f755}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+'''
+    if "</head>" in html:
+        html = html.replace("</head>", motion_css + "\\n</head>", 1)
+
+    # If the original login-success banner exists, style it as the new welcome title.
+    html = re.sub(
+        r'(<(?:h1|h2|h3|p|b|strong)[^>]*>)\\s*Chào mừng trở lại\\s*(</(?:h1|h2|h3|p|b|strong)>)',
+        r'<h2 class="sasuke-welcome-message">Chào mừng trở lại</h2>',
+        html,
+        count=1,
+        flags=re.I
+    )
+    html_path.write_text(html)
+    print("Removed obsolete SOURCE 3105 promo, replaced success message with welcome-back, removed redundant Sharingan status emblem, and added dashboard motion.")
