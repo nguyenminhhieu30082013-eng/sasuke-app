@@ -262,6 +262,8 @@ jobs:
           grep -nEi -C 5 'logout|signout|keychain|verified-key|remove.*key|clear.*key|TBLWorkerLoginPage|allowed|nativeAction|messageHandlers|openPatches|openFiles|profile' "$DASHBOARD" | head -500 || true
           echo "===== DASHBOARD HTML: page/nav/control structure ====="
           grep -nEi -C 3 'pg-home|pg-profile|pg-ffvn|pg-files|pg-account|data-tab|profile|logout|sign.?out|cài đặt|trợ giúp|patch-packages|patch-create-panel|patch-import-action|patch-source-note|openPatches|openFiles' "$HTML" | head -700 || true
+          echo "===== FULL DASHBOARD SWIFT WEBVIEW BRIDGE ====="
+          sed -n '500,780p' "$DASHBOARD"
       - name: Replace visible 3105 branding in source resources
         shell: bash
         run: |
