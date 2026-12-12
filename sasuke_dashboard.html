@@ -435,7 +435,7 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
 <script>
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const cfg={particles:true,lightning:true,parallax:true,haptic:true};
-const vib=n=>cfg.haptic&&navigator.vibrate&&navigator.vibrate(n);
+const vib=()=>{if(cfg.haptic)invokeNative('switchHaptic');};
 /* Sharingan SVG */
 const SG=`<svg viewBox="0 0 24 24" class="sg"><circle cx="12" cy="12" r="11.4" fill="url(#sgIris)"/>
 <g class="sg-ring"><circle cx="12" cy="12" r="8" fill="none" stroke="#2a0010" stroke-opacity=".6" stroke-width=".55" stroke-dasharray="3 1.6"/></g>
@@ -465,7 +465,7 @@ function go(pg){
     document.querySelectorAll('.fn[id^=f]').forEach((p,i)=>p.classList.toggle('show',i===0));
   }
   const scroller=$('#scroll');if(scroller)scroller.scrollTo({top:0,behavior:'auto'});
-  vib(12);strike();
+  strike();
 }
 function selectSmallTab(i){
   const tabs=$('#tabs');if(!tabs||tabs.dataset.i===String(i))return;
@@ -473,19 +473,19 @@ function selectSmallTab(i){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.i===String(i)));
   document.querySelectorAll('.fn[id^=f]').forEach((p,k)=>p.classList.toggle('show',String(k)===String(i)));
   const scroller=$('#scroll');if(scroller)scroller.scrollTo({top:0,behavior:'auto'});
-  vib(15);strike();
+  strike();
 }
 function toggleFeature(card){
   const on=card.classList.toggle('on');
   const sw=$('.sw',card);if(sw)sw.classList.toggle('on',on);
   const name=card.querySelector('h3')?.textContent||'Chức năng';
   toast((on?'✓ ':'✕ ')+name+(on?' — BẬT GIAO DIỆN':' — TẮT GIAO DIỆN'));
-  vib(on?[25,25,25]:15);strike();
+  strike();
 }
 function toggleSetting(sw){
   sw.classList.toggle('on');
   if(sw.dataset.set)cfg[sw.dataset.set]=sw.classList.contains('on');
-  vib(10);
+  vib();
 }
 function activateControl(el){
   if(el.matches('[data-native-action]')){invokeNative(el.dataset.nativeAction);return;}
@@ -536,7 +536,7 @@ document.addEventListener('keydown',event=>{
 function invokeNative(action){
   const bridge=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.sasukeBridge;
   if(!bridge){toast('Hãy mở chức năng này trong ứng dụng SASUKE.');return;}
-  bridge.postMessage({action});vib(12);
+  bridge.postMessage({action});
 }
 /* Bắt sự kiện native tập trung ở capture phase để WebKit không bỏ lỡ thao tác chạm. */
 document.addEventListener('click',event=>{
