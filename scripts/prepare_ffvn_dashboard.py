@@ -346,40 +346,165 @@ if '"logoutKey"' not in swift[allowed_start:allowed_end]:
     swift = swift[:allowed_end].rstrip() + "\n            " + swift[allowed_end:].lstrip()
     swift = swift.replace('"openZalo"]', '"openZalo", "logoutKey"]', 1)
 
-
-# Follow-up visual corrections requested after reviewing Build #267.
-html = html_path.read_text()
-html = re.sub(
-    r'\s*<div class="patch-kicker">SASUKE · SOURCE 3105</div>\s*'
-    r'<div class="patch-create-title"><span class="patch-create-symbol">＋</span>'
-    r'<div><h2>ÁP DỤNG PATCH · FFVN</h2><p>Tạo, nhập, quản lý và áp dụng các gói patch bằng bộ xử lý gốc 3105\.</p></div></div>',
-    '',
-    html,
-    count=1
-)
-icon_css = f"""
-<style id="sasuke-ffvn-patch-icons">
-.ffvn-patch-manager-icon,.patch-import-icon{{
-  width:40px;height:40px;flex:0 0 40px;display:block;
-  border-radius:12px;background-image:url("{ffvn_icon_data}");
-  background-size:cover;background-position:center;
-  font-size:0!important;color:transparent!important;
-  box-shadow:0 0 0 1px #d8b4fe55;
-}}
-.patch-restore-action .patch-import-icon{{width:40px;height:40px;flex:0 0 40px}}
-.ffvn-patch-manager{{gap:13px}}
-#pg-account .sasuke-profile-head,#pg-account .sasuke-profile-list{{display:block!important;visibility:visible!important;opacity:1!important;position:relative;z-index:1}}
-#pg-account .sasuke-profile-list .row{{display:flex!important;align-items:center;justify-content:space-between;min-height:54px;padding:12px 14px}}
-#pg-account .sasuke-profile-list .row>span{{display:flex;flex-direction:column;gap:4px;min-width:0}}
-#pg-account .sasuke-profile-list .row small{{display:block;color:#cbb5e7;font-size:10px;line-height:1.35}}
-#pg-account .sasuke-profile-list .row b{{flex:0 0 auto}}
-</style>
-"""
-if 'id="sasuke-ffvn-patch-icons"' not in html:
-    html=html.replace('</head>',icon_css+'\n</head>',1)
-html_path.write_text(html)
-print("Removed SOURCE 3105 intro banner; FFVN.jpg now identifies the patch manager and both patch action buttons; reinforced profile visibility/layout.")
-
 html_path.write_text(html)
 swift_path.write_text(swift)
 print("Applied final layout: home patch-only, FFVN/Tệp with .3105 manager, profile device details and native key logout.")
+
+
+# Build #267 follow-up: make each bundled .3105 package independently switchable.
+html = html_path.read_text()
+swift = swift_path.read_text()
+
+# The earlier FFVN page splice omitted its closing tag, nesting the profile page
+# inside FFVN. Close FFVN before pg-account so the bottom navigation can display it.
+ffvn_open = html.find('<div class="page" id="pg-ffvn">')
+account_open = html.find('<div class="page" id="pg-account">')
+if ffvn_open >= 0 and account_open > ffvn_open:
+    between = html[ffvn_open:account_open]
+    if not between.rstrip().endswith('</div>'):
+        html = html[:account_open] + '    </div>\n\n    ' + html[account_open:]
+
+# Correctly rename the actual bottom navigation button without changing its page ID.
+html, nav_changes = re.subn(
+    r'(<button class="nv" type="button" data-pg="ffvn"[^>]*>[\s\S]*?<span>)FFVN(</span>)',
+    r'\1Tệp\2',
+    html,
+    count=1
+)
+
+# Individual toggle OFF action restores only the selected package receipt.
+if 'private func restorePatch(named name: String)' not in swift:
+    marker = '    private func applyPatch(named name: String) {'
+    method = r'''    private func restorePatch(named name: String) {
+        installBundledPatches()
+        let items = PatchProjectLibrary.load()
+        guard let project = items.first(where: {
+            let projectName = $0.project?.name ?? ""
+            return projectName == name || projectName + ".3105" == name
+        })?.project else {
+            patchStatus = "Không tìm thấy gói patch: " + name
+            return
+        }
+        guard let receipt = DevicePatchService.latestReceipt(projectID: project.id) else {
+            patchStatus = project.name + " chưa được bật."
+            return
+        }
+        patchStatus = "Đang tắt " + project.name + "..."
+        Task.detached(priority: .userInitiated) {
+            do {
+                try DevicePatchService.restore(receipt: receipt)
+                await MainActor.run {
+                    patchStatus = "✓ Đã tắt " + project.name + "."
+                }
+            } catch {
+                await MainActor.run {
+                    patchStatus = "Không thể tắt " + project.name + ": " + error.localizedDescription
+                }
+            }
+        }
+    }
+
+'''
+    if marker not in swift:
+        raise SystemExit("Could not locate applyPatch method for individual restore insertion.")
+    swift = swift.replace(marker, method + marker, 1)
+
+if 'case "restorePatch":' not in swift:
+    marker = '        case "restorePatches":\n            restoreAllPatches()'
+    if marker not in swift:
+        raise SystemExit("Could not locate restorePatches native action.")
+    swift = swift.replace(
+        marker,
+        marker + '\n        case "restorePatch":\n            restorePatch(named: payload["name"] as? String ?? "")',
+        1
+    )
+
+allowed_start = swift.find('let allowed =')
+allowed_end = swift.find('guard allowed.contains', allowed_start)
+if allowed_start < 0 or allowed_end < 0:
+    raise SystemExit("Could not locate native bridge allow-list.")
+allowed = swift[allowed_start:allowed_end]
+if '"restorePatch"' not in allowed:
+    if '"restorePatches"' in allowed:
+        allowed = allowed.replace('"restorePatches"', '"restorePatches", "restorePatch"', 1)
+    elif '"applyPatch"' in allowed:
+        allowed = allowed.replace('"applyPatch"', '"applyPatch", "restorePatch"', 1)
+    else:
+        raise SystemExit("Could not locate patch actions in native allow-list.")
+    swift = swift[:allowed_start] + allowed + swift[allowed_end:]
+
+# Replace the one-shot APPLY button with an independent ON/OFF switch per package.
+render_pattern = re.compile(
+    r'function renderPatchList\(items\)\{[\s\S]*?\n\}\nfunction refreshPatchList\(\)',
+    re.M
+)
+render_replacement = r'''const patchToggleState = (() => {
+ try { return JSON.parse(localStorage.getItem('sasuke.patch.toggles') || '{}') || {}; }
+ catch (_) { return {}; }
+})();
+function savePatchToggleState() {
+ try { localStorage.setItem('sasuke.patch.toggles', JSON.stringify(patchToggleState)); } catch (_) {}
+}
+function renderPatchList(items){
+ const list=$('#patch-list'),count=$('#patch-count');if(!list)return;
+ const patches=Array.isArray(items)?items.filter(x=>x&&typeof x.name==='string'&&x.name.toLowerCase().endsWith('.3105')):[];
+ if(count)count.textContent=String(patches.length);
+ if(!patches.length){list.innerHTML='<div class="glass patch-empty"><div class="patch-empty-icon">◈</div><h3>CHƯA CÓ GÓI PATCH</h3><p>Thêm file .3105 trong Kho patch SASUKE rồi build và cài IPA mới để đồng bộ vào source.</p></div>';return;}
+ list.innerHTML=patches.map(p=>{
+  const enabled=patchToggleState[p.name]===true;
+  return '<article class="patch-card"><div class="patch-file-icon">◈</div><div class="patch-info"><h3>'+escapePatchText(p.displayName||p.name.replace(/\.3105$/i,''))+'</h3><p>'+escapePatchText(p.name)+'</p><div class="patch-meta"><span class="patch-dot"></span>ĐÃ CÓ TRONG THƯ VIỆN 3105</div></div><button class="patch-toggle '+(enabled?'is-on':'')+'" type="button" data-patch-toggle data-patch-name="'+escapePatchText(p.name)+'" aria-pressed="'+String(enabled)+'"><span class="patch-toggle-track"><i></i></span><b>'+(enabled?'ĐANG BẬT':'ĐANG TẮT')+'</b></button></article>';
+ }).join('');
+}
+document.addEventListener('click',function(event){
+ const button=event.target.closest('[data-patch-toggle]');
+ if(!button)return;
+ const name=button.getAttribute('data-patch-name');
+ if(!name)return;
+ const enabled=patchToggleState[name]===true;
+ const next=!enabled;
+ patchToggleState[name]=next;
+ savePatchToggleState();
+ button.classList.toggle('is-on',next);
+ button.setAttribute('aria-pressed',String(next));
+ const label=button.querySelector('b');
+ if(label)label.textContent=next?'ĐANG BẬT':'ĐANG TẮT';
+ invokeNative(next?'applyPatch':'restorePatch',{name});
+ toast(next?'Đang bật '+name+'...':'Đang tắt '+name+'...');
+});
+function refreshPatchList()'''
+html, render_changes = render_pattern.subn(render_replacement, html, count=1)
+if render_changes != 1:
+    raise SystemExit("Could not replace the patch list renderer with ON/OFF controls.")
+
+toggle_css = r'''
+<style id="sasuke-patch-toggle-profile">
+.patch-toggle{flex:0 0 auto;min-width:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 8px;border:1px solid #a78bfa77;border-radius:13px;background:#241334;color:#d8c5eb;font-size:8px;font-weight:900;letter-spacing:.35px}
+.patch-toggle-track{width:38px;height:21px;display:block;position:relative;border-radius:99px;background:#51415f;box-shadow:inset 0 1px 3px #0008;transition:background .18s ease}
+.patch-toggle-track i{position:absolute;left:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#f3e8ff;box-shadow:0 1px 4px #0008;transition:transform .18s ease}
+.patch-toggle.is-on{border-color:#c084fc;background:linear-gradient(135deg,#3b1760,#25103d);color:#f3e8ff}
+.patch-toggle.is-on .patch-toggle-track{background:#9333ea;box-shadow:0 0 10px #a855f788}
+.patch-toggle.is-on .patch-toggle-track i{transform:translateX(17px);background:#fff}
+#pg-account{width:100%;box-sizing:border-box;padding:16px 14px 28px;overflow-y:auto}
+#pg-account .sasuke-profile-head{width:100%;box-sizing:border-box;display:flex!important;align-items:center;justify-content:space-between;gap:12px;padding:17px 14px;margin:0 0 14px;border:1px solid #a855f777;border-radius:20px;background:linear-gradient(125deg,#32134d,#130a24);box-shadow:inset 0 0 18px #a855f71b}
+#pg-account .sasuke-profile-head h2{margin:0;color:#fff;font-size:clamp(23px,6vw,28px);font-weight:950;letter-spacing:.6px;line-height:1.1}
+#pg-account .profile-admin-name{display:block;margin-top:7px;color:#ead8ff;font-size:13px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+#pg-account .profile-logout{max-width:112px;white-space:normal;line-height:1.25;padding:10px;border:1px solid #f0abfc99;border-radius:12px;background:linear-gradient(120deg,#8b2be2,#5b21b6);color:#fff;font-size:9px;font-weight:900}
+#pg-account .sasuke-profile-list{display:block!important;width:100%;box-sizing:border-box;overflow:hidden;border:1px solid #a855f766;border-radius:18px;background:linear-gradient(135deg,#211033,#12091f)}
+#pg-account .sasuke-profile-list .row{display:flex!important;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:12px 14px;border-bottom:1px solid #a855f733;color:#f3e8ff;font-size:12px}
+#pg-account .sasuke-profile-list .row:last-child{border-bottom:0}
+#pg-account .sasuke-profile-list .row>span{display:flex;flex-direction:column;gap:5px;min-width:0}
+#pg-account .sasuke-profile-list .row small{color:#cbb5e7;font-size:10px;line-height:1.4}
+#pg-account .sasuke-profile-list .row>b{flex:0 0 auto;color:#f3e8ff;font-size:11px;text-align:right}
+#pg-account .compat-status{color:#c4b5fd!important}
+@media(max-width:360px){.patch-toggle{min-width:72px;padding:6px}.patch-card{gap:9px;padding:12px 10px}.patch-file-icon{width:40px;height:40px;flex-basis:40px}}
+@media(prefers-reduced-motion:reduce){.patch-toggle-track,.patch-toggle-track i{transition:none}}
+</style>
+'''
+if 'id="sasuke-patch-toggle-profile"' not in html:
+    if '</head>' not in html:
+        raise SystemExit("Could not locate HTML head for patch/profile styles.")
+    html = html.replace('</head>', toggle_css + '\n</head>', 1)
+
+html_path.write_text(html)
+swift_path.write_text(swift)
+print("Build #267 base restored; added independent patch ON/OFF actions and fixed the nested profile page.")
