@@ -212,3 +212,140 @@ if patch_candidates:
     print(f"Copied {copied} .3105 patch package(s) from {source_patches} to {destination_patches}.")
 else:
     print("WARNING: no .3105 packages found in extracted source archive; patch bundle will be empty.")
+
+
+# Final SASUKE layout pass: keep the home screen focused on the three patch packages.
+html = html_path.read_text()
+swift = swift_path.read_text()
+
+home_start = html.index('<div class="page show" id="pg-home">')
+next_page = html.find('<div class="page', home_start + 1)
+if next_page < 0:
+    raise SystemExit("Could not locate the page after the home dashboard.")
+note_marker = '<div class="patch-source-note glass">'
+note_start = html.find(note_marker, home_start, next_page)
+if note_start >= 0:
+    note_close = html.find('</div></div>', note_start, next_page)
+    if note_close >= 0:
+        note_close += len('</div></div>')
+        home_close = html.rfind('</div>', note_close, next_page)
+        if home_close < 0:
+            raise SystemExit("Could not locate the home page closing tag.")
+        html = html[:note_start] + '\n    </div>\n\n    ' + html[next_page:]
+else:
+    # Fallback: remove only content after the patch package section, keeping its cards.
+    packages = html.find('<section class="patch-packages-section">', home_start, next_page)
+    packages_end = html.find('</section>', packages) if packages >= 0 else -1
+    if packages_end >= 0:
+        home_close = html.rfind('</div>', packages_end, next_page)
+        html = html[:packages_end + len('</section>')] + '\n    </div>\n\n    ' + html[next_page:]
+
+# Rename only the FFVN navigation item; page/action identifiers remain stable.
+import re
+nav_patterns = [
+    re.compile(r'(<(?:button|a)[^>]*(?:data-tab|data-page|data-target|onclick)[^>]*(?:ffvn)[^>]*>)([\s\S]*?)(</(?:button|a)>)', re.I),
+    re.compile(r'(<(?:button|a)[^>]*(?:data-tab|data-page|data-target|onclick)[^>]*>)([\s\S]*?)(</(?:button|a)>)', re.I),
+]
+for pattern in nav_patterns:
+    def rename_ffvn(match):
+        body = match.group(2)
+        if re.search(r'FFVN', body, re.I):
+            return match.group(1) + re.sub(r'FFVN', 'Tệp', body, flags=re.I) + match.group(3)
+        return match.group(0)
+    updated = pattern.sub(rename_ffvn, html)
+    if updated != html:
+        html = updated
+        break
+
+# Add the .3105 import/export manager directly beneath com.garena.ffvn, same width.
+file_entry_end = html.find('</button>', html.find('class="ffvn-files-entry"'))
+if file_entry_end < 0:
+    raise SystemExit("FFVN file-manager card was not found.")
+file_entry_end += len('</button>')
+if 'class="ffvn-patch-manager"' not in html:
+    manager = '''
+        <button class="ffvn-patch-manager" type="button" data-native-action="openPatches">
+          <span class="ffvn-patch-manager-icon">⇄</span>
+          <span class="ffvn-patch-manager-copy"><b>QUẢN LÝ GÓI PATCH</b><small>Nhập / xuất các gói patch .3105</small></span>
+          <span class="ffvn-files-entry-arrow">›</span>
+        </button>'''
+    html = html[:file_entry_end] + manager + html[file_entry_end:]
+
+# Replace the profile page body with the requested admin/device information.
+account_start = html.find('<div class="page" id="pg-account">')
+if account_start < 0:
+    raise SystemExit("Profile page pg-account was not found.")
+account_body_start = html.find('>', account_start) + 1
+account_end = html.find('<div class="page', account_body_start)
+if account_end < 0:
+    raise SystemExit("Could not locate the page following the profile.")
+account_close = html.rfind('</div>', account_body_start, account_end)
+profile = '''
+      <div class="sasuke-profile-head">
+        <div><span class="profile-kicker">ADMIN APP</span><h2>SASUKE</h2><b class="profile-admin-name">𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽</b></div>
+        <button class="profile-logout" type="button" data-native-action="logoutKey">ĐĂNG XUẤT KEY</button>
+      </div>
+      <div class="glass list sasuke-profile-list">
+        <div class="row"><span>Phiên bản iOS<small>Phiên bản hệ điều hành thiết bị</small></span><b id="profile-ios-version">Đang kiểm tra…</b></div>
+        <div class="row"><span>Tương thích iOS<small>Phiên bản triển khai tối thiểu iOS 16.0</small></span><b class="compat-status">iOS 16 trở lên</b></div>
+        <div class="row"><span>Zalo Dev Mờ TịnhVN<small>Liên kết hỗ trợ và nhà phát triển</small></span><button class="zalo-btn" type="button" data-native-action="openZalo" aria-label="Mở Zalo Dev Mờ TịnhVN" title="Mở Zalo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5h-5l-4.8 4v-4H6.5A2.5 2.5 0 0 1 4 13.5z"/><path d="M8 8.5h8M8 11.5h5"/></svg></button></div>
+      </div>
+'''
+html = html[:account_body_start] + profile + '\n    </div>\n\n    ' + html[account_end:]
+
+# Use FFVN.jpg as the visual identity for each patch card; the two home actions are ON/OFF.
+if 'id="sasuke-final-layout"' not in html:
+    final_css = f'''
+<style id="sasuke-final-layout">
+.ffvn-files-only{{display:flex;flex-direction:column;gap:12px}}
+.ffvn-files-entry,.ffvn-patch-manager{{width:100%;min-height:74px;box-sizing:border-box}}
+.ffvn-patch-manager{{display:flex;align-items:center;gap:13px;padding:14px;border:1px solid #a855f777;border-radius:18px;background:linear-gradient(115deg,#32134d,#170c2b 75%);color:#fff;text-align:left;box-shadow:0 8px 24px #08030f55,inset 0 0 18px #a855f71c;margin-top:0}}
+.ffvn-patch-manager-icon{{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:13px;background:#a855f72b;color:#e9d5ff;font-size:24px}}
+.ffvn-patch-manager-copy{{min-width:0;display:flex;flex-direction:column;gap:5px}}
+.ffvn-patch-manager-copy b{{font-size:12px;font-weight:850;letter-spacing:.2px}}
+.ffvn-patch-manager-copy small{{font-size:10px;line-height:1.35;color:#d8c5eb}}
+.patch-file-icon{{background-image:url("{ffvn_icon_data}");background-size:cover;background-position:center;border-radius:12px}}
+.patch-file-icon>*{{display:none!important}}
+.patch-import-action b{{font-size:12px}}.patch-restore-action b{{font-size:12px}}
+.sasuke-profile-head{{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 14px 18px;margin-bottom:14px;border:1px solid #a855f766;border-radius:20px;background:linear-gradient(125deg,#32134d,#130a24);box-shadow:inset 0 0 18px #a855f71b}}
+.profile-kicker{{display:block;color:#c4a0f5;font-size:9px;font-weight:850;letter-spacing:2px;margin-bottom:5px}}
+.sasuke-profile-head h2{{margin:0;color:#fff;font-size:clamp(22px,6vw,27px);font-weight:950;letter-spacing:.5px;line-height:1.08}}
+.profile-admin-name{{display:block;margin-top:7px;color:#ead8ff;font-size:13px;font-weight:750;letter-spacing:.15px;overflow-wrap:anywhere}}
+.profile-logout{{flex:0 0 auto;padding:10px 11px;border:1px solid #f0abfc99;border-radius:12px;background:linear-gradient(120deg,#8b2be2,#5b21b6);color:#fff;font-size:9px;font-weight:900;letter-spacing:.35px}}
+.sasuke-profile-list .row{{gap:10px;font-size:12px}}.sasuke-profile-list .row>b{{font-size:11px;text-align:right;color:#f3e8ff}}
+.compat-status{{color:#c4b5fd!important}}
+@media (prefers-reduced-motion: reduce){{*,*::before,*::after{{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}}}
+</style>
+<script id="sasuke-profile-device-info">
+document.addEventListener('DOMContentLoaded',function(){{
+ const node=document.getElementById('profile-ios-version');
+ if(node){{
+  const ua=navigator.userAgent||'';
+  const m=ua.match(/(?:iPhone|iPad|iPod).*?OS\\s([0-9_]+)/i);
+  node.textContent=m?'iOS '+m[1].replace(/_/g,'.'):'iOS (không xác định)';
+ }}
+}});
+</script>
+'''
+    html = html.replace('</head>', final_css + '\n</head>', 1)
+
+# Wire logout to the existing native key/session vault and return to the login gate.
+if 'case "logoutKey":' not in swift:
+    marker = '        case "openFiles", "openFreeFire":'
+    if marker not in swift:
+        raise SystemExit("Native action insertion point for key logout was not found.")
+    swift = swift.replace(marker, '''        case "logoutKey":
+            SASUKENativeSessionVault.clear()
+            isAuthorized = false
+        case "openFiles", "openFreeFire":''', 1)
+allowed_start = swift.find('let allowed =')
+allowed_end = swift.find('guard allowed.contains', allowed_start)
+if allowed_start < 0 or allowed_end < 0:
+    raise SystemExit("Could not locate native bridge allow-list for key logout.")
+if '"logoutKey"' not in swift[allowed_start:allowed_end]:
+    swift = swift[:allowed_end].rstrip() + swift[allowed_end:]
+    swift = swift.replace('"openZalo"]', '"openZalo", "logoutKey"]', 1)
+
+html_path.write_text(html)
+swift_path.write_text(swift)
+print("Applied final layout: home patch-only, FFVN/Tệp with .3105 manager, profile device details and native key logout.")
