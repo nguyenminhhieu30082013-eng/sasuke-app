@@ -355,6 +355,10 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
         <div class="row"><span>Key còn lại<small>Thời hạn từ TBL-ADMIN</small></span><b id="kt2">Đang đồng bộ...</b></div>
         <div class="row"><span>Trạng thái Sandbox<small>Quyền truy cập container</small></span><b id="sbx-status">Đang kiểm tra...</b></div>
       </div>
+      <div class="glass list mt">
+        <button class="row" type="button" data-go="settings" style="width:100%;background:none;color:inherit;text-align:left"><span>Cài đặt SASUKE<small>Tùy chỉnh hiệu ứng và ứng dụng</small></span><b>›</b></button>
+        <button class="row" type="button" data-go="help" style="width:100%;background:none;color:inherit;text-align:left"><span>Trợ giúp<small>Hướng dẫn sử dụng các chức năng</small></span><b>›</b></button>
+      </div>
     </div>
 
     <!-- ===== CÀI ĐẶT ===== -->
@@ -386,9 +390,8 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
 <!-- NAV DƯỚI -->
 <nav class="nav" id="nav">
   <button class="nv active" data-pg="home"><svg><use href="#i-home"/></svg>Trang chủ</button>
-  <button class="nv" data-pg="account"><svg><use href="#i-user"/></svg>Tài khoản</button>
-  <button class="nv" data-pg="settings"><svg><use href="#i-gear"/></svg>Cài đặt</button>
-  <button class="nv" data-pg="help"><svg><use href="#i-help"/></svg>Trợ giúp</button>
+  <button class="nv" data-pg="ffvn"><svg><use href="#i-aim"/></svg>FFVN</button>
+  <button class="nv" data-pg="account"><svg><use href="#i-user"/></svg>Hồ sơ</button>
 </nav>
 
 <script>
@@ -414,9 +417,18 @@ setInterval(()=>{if(Math.random()<.5)strike()},7000);
 
 /* chuyển trang (nav dưới) */
 function go(pg){
-  $$('.nv').forEach(n=>n.classList.toggle('active',n.dataset.pg===pg));
-  $$('.page').forEach(p=>p.classList.toggle('show',p.id==='pg-'+pg));
-  $('#scroll').scrollTo({top:0});$('#tabs').style.display=pg==='home'?'':'none';vib(12);strike();
+  const targetPage=pg==='ffvn'?'home':pg;
+  $('.nv').forEach(n=>n.classList.toggle('active',n.dataset.pg===pg));
+  $('.page').forEach(p=>p.classList.toggle('show',p.id==='pg-'+targetPage));
+  if(pg==='ffvn'){
+    $('#tabs').style.display='';
+    $('#tabs').dataset.i='0';
+    $('.tab').forEach((t,i)=>t.classList.toggle('active',i===0));
+    $('.fn[id^=f]').forEach((p,i)=>p.classList.toggle('show',i===0));
+  }else{
+    $('#tabs').style.display=targetPage==='home'?'':'none';
+  }
+  $('#scroll').scrollTo({top:0});vib(12);strike();
 }
 $$('.nv').forEach(n=>n.onclick=()=>go(n.dataset.pg));
 $$('[data-go]').forEach(n=>n.onclick=()=>go(n.dataset.go));
