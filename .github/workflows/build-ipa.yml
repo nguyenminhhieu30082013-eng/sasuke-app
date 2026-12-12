@@ -42,17 +42,48 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
+
           candidates = list(Path("extracted").glob("**/views/SettingsView.swift"))
           if len(candidates) != 1:
               raise SystemExit(f"Expected one SettingsView.swift, found {len(candidates)}")
           path = candidates[0]
           source = path.read_text()
           old = 'Section(language.text("sandbox.title")) {'
-          new = 'Section(header: Text(language.text("sandbox.title"))) {'
           if source.count(old) != 1:
-              raise SystemExit(f"Expected one sandbox Section initializer in {path}, found {source.count(old)}")
-          path.write_text(source.replace(old, new))
-          print(f"Applied targeted Section header initializer fix in {path}; original ZIP remains unchanged.")
+              raise SystemExit(f"Expected one sandbox Section initializer, found {source.count(old)}")
+
+          start = source.index(old)
+          open_brace = source.index("{", start)
+          depth = 0
+          in_string = False
+          escaped = False
+          close_brace = None
+          for i in range(open_brace, len(source)):
+              ch = source[i]
+              if in_string:
+                  if escaped:
+                      escaped = False
+                  elif ch == "\\\\":
+                      escaped = True
+                  elif ch == '"':
+                      in_string = False
+                  continue
+              if ch == '"':
+                  in_string = True
+              elif ch == "{":
+                  depth += 1
+              elif ch == "}":
+                  depth -= 1
+                  if depth == 0:
+                      close_brace = i
+                      break
+          if close_brace is None:
+              raise SystemExit("Could not find matching closing brace for sandbox Section")
+
+          new_open = 'Section(header: Text(language.text("sandbox.title")), footer: EmptyView(), content: {'
+          source = source[:start] + new_open + source[open_brace + 1:close_brace] + "})" + source[close_brace + 1:]
+          path.write_text(source)
+          print(f"Applied explicit header/footer/content Section initializer in {path}; original ZIP remains unchanged.")
           PY
 
       - name: Locate or generate Xcode project
