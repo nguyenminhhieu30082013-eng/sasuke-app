@@ -174,9 +174,16 @@ struct ContentView: View {
     private func installBundledPatches() {
         let fileManager = FileManager.default
         guard let bundlePatchDirectory = Bundle.main.resourceURL?.appendingPathComponent("SASUKE-Patches", isDirectory: true),
-              let documents = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+              let applicationSupport = try? fileManager.url(
+                for: .applicationSupportDirectory,
+                in: .userDomainMask,
+                appropriateFor: nil,
+                create: true
+              ) else { return }
 
-        let destinationDirectory = documents.appendingPathComponent("3105/Patches", isDirectory: true)
+        // Use the exact root scanned by the original 3105 PatchProjectLibrary.
+        // PatchProjectLibrary.packageRootURL() resolves to Application Support/PatchProjects.
+        let destinationDirectory = applicationSupport.appendingPathComponent("PatchProjects", isDirectory: true)
         do {
             try fileManager.createDirectory(at: destinationDirectory, withIntermediateDirectories: true)
             let bundledFiles = try fileManager.contentsOfDirectory(
@@ -188,6 +195,9 @@ struct ContentView: View {
             for sourceURL in bundledFiles {
                 let destinationURL = destinationDirectory.appendingPathComponent(sourceURL.lastPathComponent)
                 if fileManager.fileExists(atPath: destinationURL.path) {
+                    let existingData = try? Data(contentsOf: destinationURL, options: .mappedIfSafe)
+                    let bundledData = try Data(contentsOf: sourceURL, options: .mappedIfSafe)
+                    if existingData == bundledData { continue }
                     try fileManager.removeItem(at: destinationURL)
                 }
                 try fileManager.copyItem(at: sourceURL, to: destinationURL)
