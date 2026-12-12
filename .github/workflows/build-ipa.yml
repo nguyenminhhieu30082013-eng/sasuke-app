@@ -470,7 +470,8 @@ jobs:
           cp -R "$APP" build/Payload/
 
           # Bundle every top-level .3105 file from the GitHub Patches folder into the IPA.
-          PATCH_BUNDLE_DIR="$APP/SASUKE-Patches"
+          BUNDLE_APP="build/Payload/$(basename "$APP")"
+          PATCH_BUNDLE_DIR="$BUNDLE_APP/SASUKE-Patches"
           mkdir -p "$PATCH_BUNDLE_DIR"
           PATCH_COUNT=0
           while IFS= read -r -d '' PATCH_FILE; do
@@ -478,6 +479,10 @@ jobs:
             PATCH_COUNT=$((PATCH_COUNT + 1))
           done < <(find Patches -maxdepth 1 -type f -iname '*.3105' -print0)
           echo "Bundled $PATCH_COUNT .3105 patch file(s) into $PATCH_BUNDLE_DIR"
+          if [ "$PATCH_COUNT" -ne 3 ]; then
+            echo "::error::Expected exactly 3 built-in .3105 packages, found $PATCH_COUNT."
+            exit 1
+          fi
           find "$PATCH_BUNDLE_DIR" -maxdepth 1 -type f -print
 
           /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.tinhbatlucdev.sasuke' "$APP/Info.plist"
