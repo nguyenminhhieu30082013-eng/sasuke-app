@@ -764,6 +764,42 @@ except SystemExit as key_patch_error:
 
 # Requested welcome/key-time/animation refinement (idempotent).
 html = html_path.read_text()
+
+# Remove the complete KEY TIME display from the app header. Keep key
+# authentication/session validation intact; only the visible countdown card is removed.
+import re
+key_label = re.search(r'KEY\\s*(?:&nbsp;|\\s|·)*TIME', html, flags=re.I)
+if key_label:
+    div_tokens = list(re.finditer(r'</?div\\b[^>]*>', html[:key_label.start()], flags=re.I))
+    div_stack = []
+    for token in div_tokens:
+        if token.group(0).startswith('</'):
+            if div_stack:
+                div_stack.pop()
+        elif not token.group(0).endswith('/>'):
+            div_stack.append(token.start())
+    # The innermost div is normally the label itself; its parent is the
+    # complete KEY TIME card. Fall back to the innermost div if necessary.
+    card_start = div_stack[-2] if len(div_stack) >= 2 else (div_stack[-1] if div_stack else -1)
+    if card_start < 0:
+        raise SystemExit("Could not locate the KEY TIME card wrapper.")
+    depth = 0
+    card_end = None
+    for token in re.finditer(r'</?div\\b[^>]*>', html[card_start:], flags=re.I):
+        tag = token.group(0)
+        if tag.startswith('</'):
+            depth -= 1
+            if depth == 0:
+                card_end = card_start + token.end()
+                break
+        elif not tag.endswith('/>'):
+            depth += 1
+    if card_end is None:
+        raise SystemExit("Could not find the end of the KEY TIME card.")
+    html = html[:card_start] + html[card_end:]
+elif re.search(r'KEY\\s*(?:&nbsp;|\\s|·)*TIME', html, flags=re.I):
+    raise SystemExit("KEY TIME label could not be removed safely.")
+
 if "id=\"sasuke-welcome-motion-refinement\"" not in html:
     import re
     # Remove the obsolete SOURCE 3105 / APPLY PATCH FFVN promo block as one section.
