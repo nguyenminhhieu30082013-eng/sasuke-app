@@ -1,10 +1,5 @@
-# SASUKE Patch Files
+# SASUKE Patch Resources
 
-Thu muc nay danh cho cac file patch FFVN.
+Thu muc nay chi danh cho tai lieu va tai nguyen khong thuc thi.
 
-## Ten file du kien
-- `aim-co.patch` — Aim Co
-- `aim-head.patch` — Aim Head
-- `aimlock.patch` — Aimlock
-
-Hay upload file patch goc vao thu muc nay va giu nguyen dinh dang/noi dung. Chua co patch nao duoc them vao boi vi can file goc tu ban truoc khi tich hop.
+Cac payload can thiệp gameplay (aimbot/aimlock/auto-aim) khong duoc dong goi, kich hoat hoac dua vao ban build SASUKE. Cac nut giao dien neu co chi nen la UI-only va cac handler TODO rieng de nguoi phat trien tu xu ly theo muc dich hop le.
