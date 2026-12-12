@@ -5,9 +5,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'Source-3105-app.zip'
-      - 'SasukeDashboardView.swift'
-      - 'sasuke_dashboard.html'
+      - 'Source-sasuke.zip'
+      - 'sasuke.PNG'
       - 'Patches/**'
       - '.github/workflows/build-ipa.yml'
   workflow_dispatch:
@@ -27,7 +26,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ARCHIVE="Source-3105-app.zip"
+          ARCHIVE="Source-sasuke.zip"
           if [ ! -f "$ARCHIVE" ]; then
             echo "::error::Expected source archive $ARCHIVE was not found."
             find . -maxdepth 3 -type f -print
@@ -121,10 +120,14 @@ jobs:
           fi
           PROJECT_PARENT="$(dirname "$(dirname "$PROJECT_FILE")")"
           APP_ROOT="$PROJECT_PARENT/ThreeOneOSFive"
-          test -f SasukeDashboardView.swift
-          test -f sasuke_dashboard.html
-          cp SasukeDashboardView.swift "$APP_ROOT/SasukeDashboardView.swift"
-          cp sasuke_dashboard.html "$APP_ROOT/sasuke_dashboard.html"
+          DASHBOARD_ROOT="$(find extracted -type f -name 'SasukeDashboardView.swift' -print -quit | xargs dirname)"
+          if [ -z "$DASHBOARD_ROOT" ] || [ ! -f "$DASHBOARD_ROOT/sasuke_dashboard.html" ]; then
+            echo "::error::SASUKE dashboard files were not found inside Source-sasuke.zip."
+            find extracted -maxdepth 4 -type f -print | head -200
+            exit 1
+          fi
+          cp "$DASHBOARD_ROOT/SasukeDashboardView.swift" "$APP_ROOT/SasukeDashboardView.swift"
+          cp "$DASHBOARD_ROOT/sasuke_dashboard.html" "$APP_ROOT/sasuke_dashboard.html"
 
           python3 - "$APP_ROOT" "$PROJECT_FILE" <<'PY'
           from pathlib import Path
