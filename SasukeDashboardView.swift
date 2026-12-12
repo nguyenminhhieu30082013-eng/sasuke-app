@@ -482,18 +482,17 @@ private struct PatchMonitorView: View {
         let name: String
         let size: Int
         let download_url: String?
-        let html_url: String?
         let sha: String
         var id: String { name }
-        var sizeLabel: String {
-            ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)
-        }
+        var sizeLabel: String { ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file) }
     }
 
     @State private var files: [PatchFile] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
+    @State private var statusMessage = "Chưa đồng bộ"
     @State private var lastUpdated: Date?
+    @State private var downloadedCount = 0
 
     private let apiURL = URL(string: "https://api.github.com/repos/nguyenminhhieu30082013-eng/sasuke-app/contents/Patches?ref=main")!
 
@@ -506,102 +505,133 @@ private struct PatchMonitorView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 5) {
                             Text("THEO DÕI KHO PATCH")
-                                .font(.system(size: 18, weight: .black, design: .rounded))
-                                .tracking(1.1)
-                                .foregroundStyle(.white)
-                            Text("SASUKE · GITHUB / MAIN / PATCHES")
-                                .font(.system(size: 10, weight: .bold, design: .rounded))
-                                .foregroundStyle(.purple.opacity(0.9))
+                                .font(.system(size: 18, weight: .black, design: .rounded)).tracking(1.1).foregroundStyle(.white)
+                            Text("GITHUB → KHO TỆP 3105 TRÊN IPHONE")
+                                .font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(.purple)
                         }
                         Spacer()
-                        Button(action: loadPatches) {
-                            Image(systemName: "arrow.clockwise")
-                                .font(.system(size: 15, weight: .bold))
-                                .foregroundStyle(.white)
-                                .padding(11)
-                                .background(Color.purple.opacity(0.28), in: Circle())
-                        }
-                        .disabled(isLoading)
+                        Button(action: syncPatches) {
+                            Image(systemName: "arrow.clockwise").font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(.white).padding(11).background(Color.purple.opacity(0.28), in: Circle())
+                        }.disabled(isLoading)
                     }
                     HStack(spacing: 8) {
                         Circle().fill(errorMessage == nil ? Color.green : Color.orange).frame(width: 8, height: 8)
-                        Text(errorMessage == nil ? "Kết nối kho GitHub" : "Không thể đồng bộ")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.85))
+                        Text(isLoading ? "Đang đồng bộ..." : (errorMessage == nil ? "Kho GitHub đã kết nối" : "Đồng bộ gặp lỗi"))
+                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                         Spacer()
-                        Text("\(files.count) TỆP")
-                            .font(.system(size: 11, weight: .heavy, design: .rounded))
-                            .foregroundStyle(.purple)
+                        Text("\(files.count) TỆP").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(.purple)
                     }
-                    .padding(12)
-                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 13))
-                    if isLoading && files.isEmpty {
-                        ProgressView("Đang tải danh sách patch...")
-                            .tint(.purple).foregroundStyle(.white).frame(maxWidth: .infinity).padding(24)
+                    .padding(12).background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 13))
+                    if isLoading {
+                        ProgressView("Đang tải tệp vào kho 3105...")
+                            .tint(.purple).foregroundStyle(.white).frame(maxWidth: .infinity).padding(18)
                     }
                     if let errorMessage {
-                        Text(errorMessage).font(.footnote).foregroundStyle(.orange)
-                            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(errorMessage).font(.footnote).foregroundStyle(.orange).padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
                     }
                     ForEach(files) { file in
                         HStack(spacing: 12) {
-                            Image(systemName: "doc.zipper")
-                                .font(.system(size: 20, weight: .semibold))
-                                .foregroundStyle(.purple)
-                                .frame(width: 42, height: 42)
+                            Image(systemName: "doc.zipper").font(.system(size: 20, weight: .semibold))
+                                .foregroundStyle(.purple).frame(width: 42, height: 42)
                                 .background(Color.purple.opacity(0.16), in: RoundedRectangle(cornerRadius: 11))
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(file.name).font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
-                                    .lineLimit(2)
-                                Text("Đã có trên GitHub · \(file.sizeLabel)")
-                                    .font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.58))
+                                Text(file.name).font(.system(size: 13, weight: .bold)).foregroundStyle(.white).lineLimit(2)
+                                Text(file.sizeLabel).font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.58))
                             }
                             Spacer()
                             Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                         }
-                        .padding(12)
-                        .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 14))
+                        .padding(12).background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 14))
                     }
-                    if files.isEmpty && !isLoading && errorMessage == nil {
-                        Text("Chưa có tệp trong thư mục Patches.")
-                            .foregroundStyle(.white.opacity(0.65)).font(.footnote)
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("TRẠNG THÁI ĐỒNG BỘ").font(.system(size: 9, weight: .heavy)).foregroundStyle(.purple)
+                        Text(statusMessage).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+                        Text("Lưu tại Documents/3105/Patches trong vùng dữ liệu ứng dụng. Nhấn nút làm mới sau khi bạn thêm file mới lên GitHub.")
+                            .font(.system(size: 10)).foregroundStyle(.white.opacity(0.55))
+                        Text("Chức năng này chỉ tải và lưu tệp .3105; không tự áp dụng patch hoặc tác động gameplay.")
+                            .font(.system(size: 10)).foregroundStyle(.white.opacity(0.45))
                     }
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("LẦN ĐỒNG BỘ GẦN NHẤT")
-                            .font(.system(size: 9, weight: .heavy)).foregroundStyle(.purple)
-                        Text(lastUpdated?.formatted(date: .abbreviated, time: .shortened) ?? "Chưa đồng bộ")
-                            .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.7))
-                        Text("Danh sách chỉ theo dõi tệp lưu trữ trên GitHub. Ứng dụng không áp dụng hoặc kích hoạt payload gameplay.")
-                            .font(.system(size: 10)).foregroundStyle(.white.opacity(0.5))
-                    }
-                    .padding(13)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(13).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.purple.opacity(0.09), in: RoundedRectangle(cornerRadius: 13))
-                }
-                .padding(16)
+                    if let lastUpdated {
+                        Text("Cập nhật: \(lastUpdated.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.system(size: 10)).foregroundStyle(.white.opacity(0.45))
+                    }
+                }.padding(16)
             }
         }
         .preferredColorScheme(.dark)
-        .task { if files.isEmpty { loadPatches() } }
+        .task { if files.isEmpty { syncPatches() } }
     }
 
-    private func loadPatches() {
+    private func syncPatches() {
         guard !isLoading else { return }
         isLoading = true
         errorMessage = nil
-        var request = URLRequest(url: apiURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        statusMessage = "Đang lấy danh sách tệp từ GitHub..."
+        var request = URLRequest(url: apiURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 25)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         URLSession.shared.dataTask(with: request) { data, response, error in
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            let decoded = data.flatMap { try? JSONDecoder().decode([PatchFile].self, from: $0) }
-            DispatchQueue.main.async {
-                isLoading = false
-                if let decoded, status == 200 {
-                    files = decoded.filter { $0.name != "README.md" }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-                    lastUpdated = Date()
-                } else {
+            guard status == 200, let data,
+                  let listing = try? JSONDecoder().decode([PatchFile].self, from: data) else {
+                DispatchQueue.main.async {
+                    isLoading = false
                     errorMessage = error?.localizedDescription ?? "GitHub trả về lỗi HTTP \(status)."
+                    statusMessage = "Không lấy được danh sách."
+                }
+                return
+            }
+            let candidates = listing.filter { $0.name.lowercased().hasSuffix(".3105") && $0.download_url != nil }
+            let group = DispatchGroup()
+            let lock = NSLock()
+            var saved = 0
+            var failures: [String] = []
+            let fm = FileManager.default
+            let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            let patchDirectory = documents.appendingPathComponent("3105/Patches", isDirectory: true)
+            do {
+                try fm.createDirectory(at: patchDirectory, withIntermediateDirectories: true)
+            } catch {
+                DispatchQueue.main.async {
+                    isLoading = false
+                    errorMessage = "Không tạo được thư mục kho patch: \(error.localizedDescription)"
+                    statusMessage = "Không thể tạo thư mục."
+                }
+                return
+            }
+            for file in candidates {
+                guard let rawURL = file.download_url, let url = URL(string: rawURL) else { continue }
+                group.enter()
+                URLSession.shared.downloadTask(with: url) { temporaryURL, _, downloadError in
+                    defer { group.leave() }
+                    guard let temporaryURL, downloadError == nil else {
+                        lock.lock(); failures.append(file.name); lock.unlock()
+                        return
+                    }
+                    let destination = patchDirectory.appendingPathComponent(file.name)
+                    do {
+                        if fm.fileExists(atPath: destination.path) { try fm.removeItem(at: destination) }
+                        try fm.moveItem(at: temporaryURL, to: destination)
+                        lock.lock(); saved += 1; lock.unlock()
+                    } catch {
+                        lock.lock(); failures.append(file.name); lock.unlock()
+                    }
+                }.resume()
+            }
+            group.notify(queue: .main) {
+                isLoading = false
+                files = candidates.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+                downloadedCount = saved
+                lastUpdated = Date()
+                if failures.isEmpty {
+                    statusMessage = "Đã lưu \(saved)/\(candidates.count) tệp vào Documents/3105/Patches."
+                } else {
+                    statusMessage = "Đã lưu \(saved)/\(candidates.count) tệp. Một số tệp tải chưa thành công."
+                    errorMessage = "Chưa tải được: " + failures.joined(separator: ", ")
                 }
             }
         }.resume()
