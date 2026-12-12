@@ -188,3 +188,27 @@ if 'id="sasuke-brand-admin-refinement"' not in html:
     html = html.replace("</head>", brand_admin_css + "\n</head>", 1)
 html_path.write_text(html)
 print("FFVN now displays only the com.garena.ffvn native file-manager entry; refined app/admin typography and layout.")
+
+
+# Ensure bundled patch packages from the uploaded SASUKE source archive reach the
+# repository-level Patches directory used by the IPA packaging workflow.
+import shutil
+repo_root = Path.cwd()
+patch_candidates = [
+    p for p in repo_root.rglob("Patches")
+    if p.is_dir()
+    and ".git" not in p.parts
+    and p.resolve() != (root / "Patches").resolve()
+    and any(p.glob("*.3105"))
+]
+if patch_candidates:
+    source_patches = max(patch_candidates, key=lambda p: sum(1 for _ in p.glob("*.3105")))
+    destination_patches = repo_root / "Patches"
+    destination_patches.mkdir(parents=True, exist_ok=True)
+    copied = 0
+    for package in source_patches.glob("*.3105"):
+        shutil.copy2(package, destination_patches / package.name)
+        copied += 1
+    print(f"Copied {copied} .3105 patch package(s) from {source_patches} to {destination_patches}.")
+else:
+    print("WARNING: no .3105 packages found in extracted source archive; patch bundle will be empty.")
