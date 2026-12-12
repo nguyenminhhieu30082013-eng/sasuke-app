@@ -254,20 +254,17 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
 
 .zalo-btn{width:42px;height:38px;display:grid;place-items:center;border:1px solid rgba(168,85,247,.65);border-radius:11px;background:rgba(91,33,182,.32);color:#f3e8ff;box-shadow:0 0 12px rgba(168,85,247,.2)}.zalo-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-/* ẨN GIAO DIỆN CÀI ĐẶT, GIỮ NGUYÊN LOGIC */
-#pg-settings,
-[data-go="settings"],
-[data-pg="settings"]{display:none!important}
-
-/* iOS WKWebView touch reliability + FIXBAN visual-only hiding. */
+/* Giữ nguyên các trang Cài đặt/Trợ giúp và cả nội dung FIX BAN. */
 .bg,#fx,.flash{pointer-events:none!important}
-.app{pointer-events:auto;isolation:isolate}
-.app button,.app [role="button"],.app [data-native-action],.app .nv,.app .tab{
+.app{position:relative;z-index:3;pointer-events:auto;isolation:isolate;touch-action:pan-y}
+.app button,.app [role="button"],.app [data-native-action],.app .nv,.app .tab,.app .feat{
   pointer-events:auto!important;
   touch-action:manipulation;
   -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
 }
-.tabs[data-i="1"] ~ .scroll #f1 > .item{display:none!important}
+.nav{z-index:10}
+.scroll{-webkit-overflow-scrolling:touch}
 </style>
 </head>
 <body>
@@ -326,8 +323,24 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
       </div>
       <div class="spacer"></div>
 
-      <div class="divider">◆ CÔNG CỤ SASUKE SBX ◆</div>
+      <div class="divider">◆ CHỨC NĂNG FF VN ◆</div>
       <div class="fn show" id="f0">
+        <div class="glass item feat" data-feature="aim-co-ui" role="button" tabindex="0" aria-label="Công tắc giao diện AIM CỔ">
+          <div class="ico"><svg><use href="#i-head"/></svg></div>
+          <div class="tx"><h3>AIM CỔ</h3><p>Công tắc giao diện — chưa kết nối xử lý.</p></div>
+          <button class="sw" type="button" tabindex="-1" aria-hidden="true"></button>
+        </div>
+        <div class="glass item feat" data-feature="aimlock-ui" role="button" tabindex="0" aria-label="Công tắc giao diện AIMLOCK">
+          <div class="ico"><svg><use href="#i-aim"/></svg></div>
+          <div class="tx"><h3>AIMLOCK</h3><p>Công tắc giao diện — chưa kết nối xử lý.</p></div>
+          <button class="sw" type="button" tabindex="-1" aria-hidden="true"></button>
+        </div>
+        <div class="glass item feat" data-feature="aimhead-ui" role="button" tabindex="0" aria-label="Công tắc giao diện AIMHEAD">
+          <div class="ico"><svg><use href="#i-head"/></svg></div>
+          <div class="tx"><h3>AIMHEAD</h3><p>Công tắc giao diện — chưa kết nối xử lý.</p></div>
+          <button class="sw" type="button" tabindex="-1" aria-hidden="true"></button>
+        </div>
+        <div class="divider">◆ CÔNG CỤ SASUKE SBX ◆</div>
         <div class="glass item native-action" data-native-action="openFiles" role="button" tabindex="0">
           <div class="ico"><svg><use href="#i-head"/></svg></div>
           <div class="tx"><h3>TRÌNH QUẢN LÝ TỆP</h3><p>Container ứng dụng, Free Fire VN, xem và thao tác tệp.</p></div><span class="go">›</span>
@@ -338,6 +351,12 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
         </div>
       </div>
       <div class="fn" id="f1">
+        <div class="glass item" style="cursor:default">
+          <div class="ico"><svg><use href="#i-shield"/></svg></div>
+          <div class="tx"><h3>KHU VỰC FIX BAN</h3><p>Giao diện FIX BAN đã được mở. Chưa có xử lý nào được tự ý nối vào đây.</p></div>
+          <span class="live"></span>
+        </div>
+        <div class="divider">◆ CÔNG CỤ QUẢN LÝ SASUKE ◆</div>
         <div class="glass item native-action" data-native-action="openPatches" role="button" tabindex="0">
           <div class="ico"><svg><use href="#i-lock"/></svg></div>
           <div class="tx"><h3>KHO PATCH SASUKE</h3><p>Xem, chỉnh sửa và quản lý các patch đã lưu.</p></div><span class="go">›</span>
@@ -436,26 +455,82 @@ setInterval(()=>{if(Math.random()<.5)strike()},7000);
 
 /* chuyển trang (nav dưới) */
 function go(pg){
-  $('.nv').forEach(n=>n.classList.toggle('active',n.dataset.pg===pg));
-  $('.page').forEach(p=>p.classList.toggle('show',p.id==='pg-'+pg));
-  $('#tabs').style.display=pg==='home'?'':'none';
-  if(pg==='home'){
-    $('#tabs').dataset.i='0';
-    $('.tab').forEach((t,i)=>t.classList.toggle('active',i===0));
-    $('.fn[id^=f]').forEach((p,i)=>p.classList.toggle('show',i===0));
+  document.querySelectorAll('.nv').forEach(n=>n.classList.toggle('active',n.dataset.pg===pg));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('show',p.id==='pg-'+pg));
+  const tabs=$('#tabs');
+  if(tabs)tabs.style.display=pg==='home'?'':'none';
+  if(pg==='home'&&tabs){
+    tabs.dataset.i='0';
+    document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===0));
+    document.querySelectorAll('.fn[id^=f]').forEach((p,i)=>p.classList.toggle('show',i===0));
   }
-  $('#scroll').scrollTo({top:0});vib(12);strike();
+  const scroller=$('#scroll');if(scroller)scroller.scrollTo({top:0,behavior:'auto'});
+  vib(12);strike();
 }
-$$('.nv').forEach(n=>n.onclick=()=>go(n.dataset.pg));
-$$('[data-go]').forEach(n=>n.onclick=()=>go(n.dataset.go));
-
-/* tab FFVN / FIXBAN */
-$$('.tab').forEach(b=>b.onclick=()=>{const i=b.dataset.i;if($('#tabs').dataset.i===i)return;
-  $('#tabs').dataset.i=i;$$('.tab').forEach(t=>t.classList.toggle('active',t===b));
-  $$('.fn[id^=f]').forEach((p,k)=>p.classList.toggle('show',String(k)===i));vib(15);strike()});
-
-/* công tắc cài đặt */
-$$('.sw').forEach(s=>s.onclick=()=>{s.classList.toggle('on');if(s.dataset.set)cfg[s.dataset.set]=s.classList.contains('on');vib(10)});
+function selectSmallTab(i){
+  const tabs=$('#tabs');if(!tabs||tabs.dataset.i===String(i))return;
+  tabs.dataset.i=String(i);
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.i===String(i)));
+  document.querySelectorAll('.fn[id^=f]').forEach((p,k)=>p.classList.toggle('show',String(k)===String(i)));
+  const scroller=$('#scroll');if(scroller)scroller.scrollTo({top:0,behavior:'auto'});
+  vib(15);strike();
+}
+function toggleFeature(card){
+  const on=card.classList.toggle('on');
+  const sw=$('.sw',card);if(sw)sw.classList.toggle('on',on);
+  const name=card.querySelector('h3')?.textContent||'Chức năng';
+  toast((on?'✓ ':'✕ ')+name+(on?' — BẬT GIAO DIỆN':' — TẮT GIAO DIỆN'));
+  vib(on?[25,25,25]:15);strike();
+}
+function toggleSetting(sw){
+  sw.classList.toggle('on');
+  if(sw.dataset.set)cfg[sw.dataset.set]=sw.classList.contains('on');
+  vib(10);
+}
+function activateControl(el){
+  if(el.matches('[data-native-action]')){invokeNative(el.dataset.nativeAction);return;}
+  if(el.matches('.nv')){go(el.dataset.pg);return;}
+  if(el.matches('.tab')){selectSmallTab(el.dataset.i);return;}
+  if(el.matches('[data-go]')){go(el.dataset.go);return;}
+  if(el.matches('.feat')){toggleFeature(el);return;}
+  if(el.matches('.sw')){toggleSetting(el);return;}
+}
+const interactiveSelector='.nv,.tab,.feat,.sw,[data-go],[data-native-action]';
+let lastTouchAt=0,lastTouchTarget=null;
+function dispatchTouch(event){
+  const target=event.target;
+  const el=target instanceof Element?target.closest(interactiveSelector):null;
+  if(!el)return;
+  lastTouchAt=Date.now();lastTouchTarget=el;
+  event.preventDefault();event.stopImmediatePropagation();
+  activateControl(el);
+}
+/* Dùng pointerup/touchend cho iPhone; click vẫn là fallback cho chuột/bàn phím. */
+document.addEventListener('pointerup',event=>{
+  if(event.pointerType==='touch')dispatchTouch(event);
+},true);
+document.addEventListener('touchend',event=>{
+  if(Date.now()-lastTouchAt<250)return;
+  dispatchTouch(event);
+},true);
+document.addEventListener('click',event=>{
+  const target=event.target;
+  const el=target instanceof Element?target.closest(interactiveSelector):null;
+  if(!el)return;
+  if(Date.now()-lastTouchAt<800&&lastTouchTarget&&(el===lastTouchTarget||el.contains(lastTouchTarget)||lastTouchTarget.contains(el))){
+    event.preventDefault();event.stopImmediatePropagation();return;
+  }
+  event.preventDefault();event.stopImmediatePropagation();
+  activateControl(el);
+},true);
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Enter'&&event.key!==' ')return;
+  const target=event.target;
+  const el=target instanceof Element?target.closest(interactiveSelector):null;
+  if(!el)return;
+  event.preventDefault();event.stopImmediatePropagation();
+  activateControl(el);
+},true);
 
 /* Kết nối các thao tác thật của SASUKE SBX qua cầu nối native. */
 function invokeNative(action){
