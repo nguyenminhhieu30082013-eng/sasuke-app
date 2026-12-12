@@ -106,6 +106,7 @@ struct ContentView: View {
     @State private var nativeSection: AppSection = .files
     @State private var authError: String?
     @State private var didCheckSavedSession = false
+    @State private var patchRefreshToken = 0
 
     private let workerBaseURL = "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev"
 
@@ -120,6 +121,7 @@ struct ContentView: View {
                 }
             } else if isAuthorized {
                 SasukeDashboardWebView(
+                    patchRefreshToken: patchRefreshToken,
                     keyExpiresAt: keyExpiresAt,
                     keyUnlimited: keyUnlimited,
                     keyUser: keyUser,
@@ -291,6 +293,7 @@ struct ContentView: View {
             showingNativeTools = true
         case "refreshPatches":
             installBundledPatches()
+            patchRefreshToken += 1
         case "openPatches", "openPatchCenter":
             nativeSection = .installed
             installBundledPatches()
@@ -434,6 +437,7 @@ private struct TBLWorkerLoginPage: UIViewRepresentable {
 }
 
 private struct SasukeDashboardWebView: UIViewRepresentable {
+    let patchRefreshToken: Int
     let keyExpiresAt: Double?
     let keyUnlimited: Bool
     let keyUser: String
