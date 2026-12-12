@@ -314,7 +314,7 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
         <span class="live"></span>
       </div>
 
-      <div class="divider">◆ CÔNG CỤ 3105 SBX ◆</div>
+      <div class="divider">◆ CÔNG CỤ SASUKE SBX ◆</div>
       <div class="fn show" id="f0">
         <div class="glass item native-action" data-native-action="openFiles" role="button" tabindex="0">
           <div class="ico"><svg><use href="#i-head"/></svg></div>
@@ -332,18 +332,18 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
       <div class="fn" id="f1">
         <div class="glass item native-action" data-native-action="openPatches" role="button" tabindex="0">
           <div class="ico"><svg><use href="#i-lock"/></svg></div>
-          <div class="tx"><h3>KHO PATCH 3105</h3><p>Xem, chỉnh sửa và quản lý các patch đã lưu.</p></div><span class="go">›</span>
+          <div class="tx"><h3>KHO PATCH SASUKE</h3><p>Xem, chỉnh sửa và quản lý các patch đã lưu.</p></div><span class="go">›</span>
         </div>
         <div class="glass item native-action" data-native-action="openPatches" role="button" tabindex="0">
           <div class="ico"><svg><use href="#i-crown"/></svg></div>
-          <div class="tx"><h3>TẠO / NHẬP PATCH</h3><p>Tạo patch từ tệp hoặc thư mục, nhập gói .3105.</p></div><span class="go">›</span>
+          <div class="tx"><h3>TẠO / NHẬP PATCH</h3><p>Tạo patch từ tệp hoặc thư mục, nhập gói .SASUKE.</p></div><span class="go">›</span>
         </div>
         <div class="glass item native-action" data-native-action="openLogs" role="button" tabindex="0">
           <div class="ico"><svg><use href="#i-shield"/></svg></div>
           <div class="tx"><h3>NHẬT KÝ HỆ THỐNG</h3><p>Xem log để kiểm tra hoạt động và xử lý lỗi.</p></div><span class="go">›</span>
         </div>
       </div>
-      <div class="foot">SASUKE · 3105 SBX</div>
+      <div class="foot">SASUKE · SASUKE SBX</div>
     </div>
 
     <!-- ===== TÀI KHOẢN ===== -->
@@ -365,7 +365,7 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
         <div class="row"><span>Tia sét<small>Chớp sáng định kỳ</small></span><button class="sw on" data-set="lightning"></button></div>
         <div class="row"><span>Nghiêng nền<small>Theo ngón tay / cảm biến</small></span><button class="sw on" data-set="parallax"></button></div>
         <div class="row"><span>Rung<small>Phản hồi khi bấm</small></span><button class="sw on" data-set="haptic"></button></div>
-        <div class="row"><span>Cài đặt 3105<small>Ngôn ngữ, carrier và trạng thái hỗ trợ</small></span><button class="native-link" data-native-action="openSettings" type="button">MỞ</button></div>
+        <div class="row"><span>Cài đặt SASUKE<small>Ngôn ngữ, carrier và trạng thái hỗ trợ</small></span><button class="native-link" data-native-action="openSettings" type="button">MỞ</button></div>
         <div class="row"><span>Nhật ký hệ thống<small>Thông tin chẩn đoán</small></span><button class="native-link" data-native-action="openLogs" type="button">MỞ</button></div>
       </div>
     </div>
@@ -376,7 +376,7 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
       <div class="glass list">
         <div class="row"><span>1. Quản lý tệp<small>Mở TỆP để duyệt container, bao gồm Free Fire VN.</small></span></div>
         <div class="row"><span>2. Quản lý patch<small>Mở PATCH để tạo, nhập, áp dụng, khôi phục hoặc reset patch.</small></span></div>
-        <div class="row"><span>3. Sandbox<small>Kiểm tra trạng thái trong Tài khoản hoặc mở Cài đặt 3105 để chọn carrier.</small></span></div>
+        <div class="row"><span>3. Sandbox<small>Kiểm tra trạng thái trong Tài khoản hoặc mở Cài đặt SASUKE để chọn carrier.</small></span></div>
         <div class="row"><span>4. Nhật ký<small>Mở Nhật ký hệ thống để xem thông tin xử lý sự cố.</small></span></div>
       </div>
     </div>
@@ -429,7 +429,7 @@ $$('.tab').forEach(b=>b.onclick=()=>{const i=b.dataset.i;if($('#tabs').dataset.i
 /* công tắc cài đặt */
 $$('.sw').forEach(s=>s.onclick=()=>{s.classList.toggle('on');if(s.dataset.set)cfg[s.dataset.set]=s.classList.contains('on');vib(10)});
 
-/* Kết nối các thao tác thật của 3105 SBX qua cầu nối native. */
+/* Kết nối các thao tác thật của SASUKE SBX qua cầu nối native. */
 function invokeNative(action){
   const bridge=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.sasukeBridge;
   if(!bridge){toast('Hãy mở chức năng này trong ứng dụng SASUKE.');return;}
