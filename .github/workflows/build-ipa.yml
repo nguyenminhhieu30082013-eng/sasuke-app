@@ -1,5 +1,5 @@
 name: Build SASUKE IPA
-# Rebuild after correcting dashboard script syntax
+# Rebuild after wiring background patch apply from dashboard
 
 on:
   push:
