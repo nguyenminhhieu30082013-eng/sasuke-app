@@ -372,7 +372,31 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
       <div class="foot">SASUKE · SASUKE SBX</div>
     </div>
 
-    <!-- ===== FFVN / ÁP DỤNG PATCH TỪ SOURCE 3105 ===== -->
+    <!-- ===== FFVN / TẠO, NHẬP VÀ ÁP DỤNG PATCH 3105 ===== -->
+    <div class="page" id="pg-ffvn">
+      <section class="patch-create-panel">
+        <div class="patch-kicker">SASUKE · SOURCE 3105</div>
+        <div class="patch-create-title"><span class="patch-create-symbol">＋</span><div><h2>TẠO / NHẬP PATCH</h2><p>Quản lý gói patch bằng Patch Center gốc của source 3105.</p></div></div>
+        <button class="patch-import-action" type="button" data-native-action="openPatches">
+          <span class="patch-import-icon">⇧</span>
+          <span><b>MỞ TRÌNH TẠO & NHẬP PATCH</b><small>Thêm gói mới, quản lý và đồng bộ file .3105</small></span>
+          <span class="patch-import-arrow">›</span>
+        </button>
+      </section>
+      <section class="patch-packages-section">
+        <div class="patch-packages-heading">
+          <div><span class="patch-kicker">PATCH LIBRARY</span><h2 class="ptitle">CÁC GÓI PATCH</h2></div>
+          <button class="patch-refresh" type="button" onclick="refreshPatchList()">LÀM MỚI</button>
+        </div>
+        <div class="patch-summary"><span class="patch-eye">◉</span><span><b id="patch-count">0</b> GÓI .3105 ĐÃ ĐỒNG BỘ</span></div>
+        <div id="patch-list" class="patch-list" aria-live="polite">
+          <div class="glass patch-empty"><div class="patch-empty-icon">◈</div><h3>ĐANG ĐỌC KHO PATCH</h3><p>Các gói .3105 trong thư viện ứng dụng sẽ hiển thị tại đây.</p></div>
+        </div>
+      </section>
+      <div class="patch-source-note glass"><div class="patch-note-icon">⚙</div><div><b>GIỮ NGUYÊN SOURCE 3105</b><p>Thao tác tạo, nhập và áp dụng được chuyển tới Patch Center gốc. SASUKE chỉ hiển thị danh sách gói, không tự sửa nội dung hay luồng xử lý patch.</p></div></div>
+    </div>
+
+
     <div class="page" id="pg-ffvn">
       <div class="patch-head">
         <div class="patch-kicker">SASUKE · SOURCE 3105</div>
@@ -460,6 +484,19 @@ function strike(){if(!cfg.lightning)return;const f=$('#flash');f.classList.remov
   $$('.eye').forEach(e=>{e.classList.add('awake');setTimeout(()=>e.classList.remove('awake'),950)});const b=$('#brand');b.classList.add('glitch');setTimeout(()=>b.classList.remove('glitch'),400)}
 setInterval(()=>{if(Math.random()<.5)strike()},7000);
 
+
+
+/* FFVN: khu vực tạo/nhập patch là thao tác chính */
+.patch-create-panel{position:relative;padding:18px 16px 16px;margin:10px 0 22px;border:1px solid #bd78faad;border-radius:25px;background:linear-gradient(135deg,#351052ed 0%,#18092eeF 58%,#0c0619ed 100%);box-shadow:inset 0 0 28px #a855f722,0 10px 30px #05000b88;overflow:hidden}
+.patch-create-panel:after{content:"";position:absolute;right:-38px;top:-48px;width:150px;height:150px;border-radius:50%;background:#a855f72a;filter:blur(30px);pointer-events:none}
+.patch-create-title{display:flex;align-items:center;gap:12px;margin:10px 0 16px}
+.patch-create-symbol{width:48px;height:48px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#bd75ff,#6724a6);box-shadow:0 0 22px #a855f766;color:white;font-size:29px;font-weight:400}
+.patch-create-title h2{font-size:18px;letter-spacing:1px;color:#fff}.patch-create-title p{margin-top:5px;color:#d7c0ef;font-size:11px;line-height:1.5}
+.patch-import-action{position:relative;z-index:1;width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:13px;border:1px solid #e9d5ff8c;border-radius:17px;background:linear-gradient(100deg,#a34bea,#6d28d9);color:#fff;box-shadow:0 0 20px #9333ea55}
+.patch-import-icon{width:35px;height:35px;flex:0 0 35px;display:grid;place-items:center;border-radius:12px;background:#fff2;font-size:23px}
+.patch-import-action b{display:block;font-size:11px;letter-spacing:.5px}.patch-import-action small{display:block;margin-top:4px;color:#f0ddff;font-size:9px;line-height:1.4}.patch-import-arrow{margin-left:auto;font-size:25px}
+.patch-packages-section{margin-top:4px}.patch-packages-heading{display:flex;align-items:end;justify-content:space-between;gap:8px;margin:0 3px 12px}.patch-packages-heading .ptitle{margin-top:4px;font-size:21px}
+.patch-summary{margin-bottom:12px}
 
 /* PATCH SOURCE 3105 */
 .patch-head{padding:18px 4px 14px}.patch-kicker{font-size:10px;font-weight:900;letter-spacing:3px;color:#d8a5ff;text-shadow:0 0 14px #a855f7;margin:0 0 7px}.patch-head .ptitle{margin:0;font-size:25px;letter-spacing:1.5px}.patch-subtitle{margin:7px 0 15px;color:#d8c1f2;font-size:13px;line-height:1.55}
