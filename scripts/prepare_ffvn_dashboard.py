@@ -767,9 +767,9 @@ html = html_path.read_text()
 
 # Replace the KEY TIME countdown card with a clear authenticated-success status.
 # Authentication itself remains unchanged; this only changes the visible dashboard.
-key_label = re.search(r'KEY\\s*(?:&nbsp;|\\s|·)*TIME', html, flags=re.I)
+key_label = re.search(r'KEY\s*(?:&nbsp;|\s|·)*TIME', html, flags=re.I)
 if key_label:
-    div_tokens = list(re.finditer(r'</?div\\b[^>]*>', html[:key_label.start()], flags=re.I))
+    div_tokens = list(re.finditer(r'</?div\b[^>]*>', html[:key_label.start()], flags=re.I))
     div_stack = []
     for token in div_tokens:
         if token.group(0).startswith('</'):
@@ -782,7 +782,7 @@ if key_label:
         raise SystemExit("Could not locate the KEY TIME card wrapper.")
     depth = 0
     card_end = None
-    for token in re.finditer(r'</?div\\b[^>]*>', html[card_start:], flags=re.I):
+    for token in re.finditer(r'</?div\b[^>]*>', html[card_start:], flags=re.I):
         tag = token.group(0)
         if tag.startswith('</'):
             depth -= 1
@@ -814,7 +814,7 @@ if 'id="sasuke-key-success-animation"' not in html:
 @media(prefers-reduced-motion:reduce){.sasuke-key-success,.sasuke-key-success-check,.sasuke-key-success-text{animation:none!important}}
 </style>
 '''
-    html = html.replace("</head>", key_success_css + "\\n</head>", 1)
+    html = html.replace("</head>", key_success_css + "\n</head>", 1)
 
 if "id=\"sasuke-welcome-motion-refinement\"" not in html:
     import re
