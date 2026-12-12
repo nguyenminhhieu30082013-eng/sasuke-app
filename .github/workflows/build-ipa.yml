@@ -421,6 +421,18 @@ jobs:
           fi
           mkdir -p build/Payload
           cp -R "$APP" build/Payload/
+
+          # Bundle every top-level .3105 file from the GitHub Patches folder into the IPA.
+          PATCH_BUNDLE_DIR="$APP/SASUKE-Patches"
+          mkdir -p "$PATCH_BUNDLE_DIR"
+          PATCH_COUNT=0
+          while IFS= read -r -d '' PATCH_FILE; do
+            cp "$PATCH_FILE" "$PATCH_BUNDLE_DIR/"
+            PATCH_COUNT=$((PATCH_COUNT + 1))
+          done < <(find Patches -maxdepth 1 -type f -iname '*.3105' -print0)
+          echo "Bundled $PATCH_COUNT .3105 patch file(s) into $PATCH_BUNDLE_DIR"
+          find "$PATCH_BUNDLE_DIR" -maxdepth 1 -type f -print
+
           /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.tinhbatlucdev.sasuke' "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName SASUKE' "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c 'Set :CFBundleName SASUKE' "$APP/Info.plist"
