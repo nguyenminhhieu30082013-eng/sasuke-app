@@ -676,14 +676,17 @@ try:
     new_signature = """    private func serverExpiry(in value: Any, depth: Int = 0) -> Date? {
             guard depth <= 6 else { return nil }
             if let object = value as? [String: Any] {
+                // IMPORTANT: the Worker returns both "expiresAt" (native session TTL,
+                // capped at 30 days) and "keyExpiresAt" (the actual license expiry).
+                // Always prefer the key/license expiry; never display the session expiry.
                 let expiryKeys = [
+                    "keyExpiresAt", "key_expires_at", "keyExpiry", "key_expiry",
+                    "keyExpires", "key_expires", "keyExpire", "key_expire",
                     "expiresAt", "expires_at", "expiry", "expires", "expiration",
                     "expirationDate", "expiration_date", "validUntil", "valid_until",
                     "endDate", "end_date", "expireAt", "expire_at", "expiresOn",
                     "expires_on", "expiryDate", "expiry_date", "expireDate", "expire_date",
                     "expirationTime", "expiration_time", "validityEnd", "validity_end",
-                    "keyExpiry", "key_expiry", "keyExpiresAt", "key_expires_at",
-                    "keyExpires", "key_expires", "keyExpire", "key_expire",
                     "expiredAt", "expired_at"
                 ]
                 for key in expiryKeys {
