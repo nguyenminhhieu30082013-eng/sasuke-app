@@ -276,7 +276,9 @@ jobs:
           fi
           APP_ROOT="$(dirname "$(dirname "$PROJECT_FILE")")/ThreeOneOSFive"
           ICON_SETS=()
-          while IFS= read -r ICON_SET_PATH; do ICON_SETS+=("$ICON_SET_PATH"); done < <(find "$APP_ROOT" -type d -name '*.appiconset' -print)
+          # Search the entire extracted source tree: the active app target may keep
+          # its asset catalog outside the legacy ThreeOneOSFive folder.
+          while IFS= read -r ICON_SET_PATH; do ICON_SETS+=("$ICON_SET_PATH"); done < <(find extracted -type d -name '*.appiconset' -not -path '*/__MACOSX/*' -print)
           if [ "${#ICON_SETS[@]}" -eq 0 ]; then
             echo "::error::No .appiconset found in the app source; refusing to produce an IPA with an unchanged icon."
             exit 1
