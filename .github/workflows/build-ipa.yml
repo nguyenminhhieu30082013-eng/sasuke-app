@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'Source-sasuke-update.zip'
+      - 'SASUKE-source-fixed.zip'
       - 'sasuke.PNG'
       - 'Patches/**'
       - 'scripts/prepare_ffvn_dashboard.py'
@@ -27,7 +27,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ARCHIVE="Source-sasuke-update.zip"
+          ARCHIVE="SASUKE-source-fixed.zip"
           if [ ! -f "$ARCHIVE" ]; then
             echo "::error::Expected source archive $ARCHIVE was not found."
             find . -maxdepth 3 -type f -print
