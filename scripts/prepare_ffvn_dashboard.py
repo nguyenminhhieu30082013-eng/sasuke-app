@@ -642,11 +642,11 @@ try:
                       SASUKEKeychain.saveSessionToken(session.token) else {
                     throw NSError(domain: "SASUKEKeychain", code: 1)
                 }
-                let resolvedExpiry = session.expiry ?? fallbackExpiry
+                guard let resolvedExpiry = session.expiry, resolvedExpiry > Date() else {
+                    throw NSError(domain: "SASUKEKeyExpiry", code: 3, userInfo: [NSLocalizedDescriptionKey: "Máy chủ không trả về thời hạn key hợp lệ."])
+                }
                 keyExpiry = resolvedExpiry
-                if let resolvedExpiry {
-                    UserDefaults.standard.set(resolvedExpiry.timeIntervalSince1970, forKey: "sasuke.key.expiry")
-                }"""
+                UserDefaults.standard.set(resolvedExpiry.timeIntervalSince1970, forKey: "sasuke.key.expiry")"""
     if key_source.count(old_activate) != 1:
         raise SystemExit("Expected exactly one activateKey token/expiry block; source mismatch.")
     key_source = key_source.replace(old_activate, new_activate, 1)
@@ -662,13 +662,11 @@ try:
                 guard SASUKEKeychain.saveSessionToken(session.token) else {
                     throw NSError(domain: "SASUKEKeychain", code: 2)
                 }
-                if let serverExpiry = session.expiry {
-                    keyExpiry = serverExpiry
-                    UserDefaults.standard.set(serverExpiry.timeIntervalSince1970, forKey: "sasuke.key.expiry")
-                } else {
-                    keyExpiry = (UserDefaults.standard.object(forKey: "sasuke.key.expiry") as? Double)
-                        .map { Date(timeIntervalSince1970: $0) }
+                guard let serverExpiry = session.expiry, serverExpiry > Date() else {
+                    throw NSError(domain: "SASUKEKeyExpiry", code: 4, userInfo: [NSLocalizedDescriptionKey: "Không thể xác nhận thời hạn key từ máy chủ."])
                 }
+                keyExpiry = serverExpiry
+                UserDefaults.standard.set(serverExpiry.timeIntervalSince1970, forKey: "sasuke.key.expiry")
                 isAuthenticated = true"""
     if key_source.count(old_restore) != 1:
         raise SystemExit("Expected exactly one restoreSavedKey token/expiry block; source mismatch.")
@@ -682,12 +680,21 @@ try:
                     "expiresAt", "expires_at", "expiry", "expires", "expiration",
                     "expirationDate", "expiration_date", "validUntil", "valid_until",
                     "endDate", "end_date", "expireAt", "expire_at", "expiresOn",
-                    "expires_on", "keyExpiry", "key_expiry", "keyExpiresAt",
-                    "key_expires_at", "expiredAt", "expired_at"
+                    "expires_on", "expiryDate", "expiry_date", "expireDate", "expire_date",
+                    "expirationTime", "expiration_time", "validityEnd", "validity_end",
+                    "keyExpiry", "key_expiry", "keyExpiresAt", "key_expires_at",
+                    "keyExpires", "key_expires", "keyExpire", "key_expire",
+                    "expiredAt", "expired_at"
                 ]
                 for key in expiryKeys {
                     if let candidate = object[key], let date = serverExpiryValue(candidate) {
                         return date
+                    }
+                }
+                for (key, candidate) in object {
+                    let normalized = key.lowercased().replacingOccurrences(of: "_", with: "").replacingOccurrences(of: "-", with: "")
+                    if normalized.contains("expiry") || normalized.contains("expire") || normalized.contains("validuntil") {
+                        if let date = serverExpiryValue(candidate) { return date }
                     }
                 }
                 for key in ["data", "result", "key", "license", "record", "payload", "metadata"] {
