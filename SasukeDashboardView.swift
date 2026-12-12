@@ -107,6 +107,7 @@ struct ContentView: View {
     @State private var authError: String?
     @State private var didCheckSavedSession = false
     @State private var patchRefreshToken = 0
+    @State private var patchStatus = ""
 
     private let workerBaseURL = "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev"
 
