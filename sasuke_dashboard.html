@@ -275,6 +275,29 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
 .app .feat .ico{pointer-events:auto!important;cursor:pointer;touch-action:manipulation}
 .nav{z-index:10}
 .scroll{-webkit-overflow-scrolling:touch}
+
+.ffvn-app-identity{display:flex;align-items:center;gap:13px;padding:14px;margin:0 0 15px;border:1px solid #a855f788;border-radius:20px;background:linear-gradient(115deg,#281044eF,#10071fef);box-shadow:inset 0 0 20px #a855f71b}
+.ffvn-app-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#b76aff,#58218e 58%,#1b092e);color:#fff;font-size:16px;font-weight:1000;letter-spacing:-1px;box-shadow:0 0 17px #a855f766}
+.ffvn-app-copy{min-width:0;display:flex;flex-direction:column;gap:3px}.ffvn-app-copy>span{font-size:9px;font-weight:900;letter-spacing:1.6px;color:#c084fc}.ffvn-app-copy>b{font-size:15px;color:#fff}.ffvn-app-copy code{font-size:11px;color:#e9d5ff;overflow-wrap:anywhere}.ffvn-app-copy small{font-size:9px;line-height:1.4;color:#bfa8d9}
+
+/* FFVN: khu vực tạo/nhập patch là thao tác chính */
+.patch-create-panel{position:relative;padding:18px 16px 16px;margin:10px 0 22px;border:1px solid #bd78faad;border-radius:25px;background:linear-gradient(135deg,#351052ed 0%,#18092eeF 58%,#0c0619ed 100%);box-shadow:inset 0 0 28px #a855f722,0 10px 30px #05000b88;overflow:hidden}
+.patch-create-panel:after{content:"";position:absolute;right:-38px;top:-48px;width:150px;height:150px;border-radius:50%;background:#a855f72a;filter:blur(30px);pointer-events:none}
+.patch-create-title{display:flex;align-items:center;gap:12px;margin:10px 0 16px}
+.patch-create-symbol{width:48px;height:48px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#bd75ff,#6724a6);box-shadow:0 0 22px #a855f766;color:white;font-size:29px;font-weight:400}
+.patch-create-title h2{font-size:18px;letter-spacing:1px;color:#fff}.patch-create-title p{margin-top:5px;color:#d7c0ef;font-size:11px;line-height:1.5}
+.patch-import-action{position:relative;z-index:1;width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:13px;border:1px solid #e9d5ff8c;border-radius:17px;background:linear-gradient(100deg,#a34bea,#6d28d9);color:#fff;box-shadow:0 0 20px #9333ea55}
+.patch-import-icon{width:35px;height:35px;flex:0 0 35px;display:grid;place-items:center;border-radius:12px;background:#fff2;font-size:23px}
+.patch-import-action b{display:block;font-size:11px;letter-spacing:.5px}.patch-import-action small{display:block;margin-top:4px;color:#f0ddff;font-size:9px;line-height:1.4}.patch-import-arrow{margin-left:auto;font-size:25px}
+.patch-packages-section{margin-top:4px}.patch-packages-heading{display:flex;align-items:end;justify-content:space-between;gap:8px;margin:0 3px 12px}.patch-packages-heading .ptitle{margin-top:4px;font-size:21px}
+.patch-summary{margin-bottom:12px}
+
+/* PATCH SOURCE 3105 */
+.patch-head{padding:18px 4px 14px}.patch-kicker{font-size:10px;font-weight:900;letter-spacing:3px;color:#d8a5ff;text-shadow:0 0 14px #a855f7;margin:0 0 7px}.patch-head .ptitle{margin:0;font-size:25px;letter-spacing:1.5px}.patch-subtitle{margin:7px 0 15px;color:#d8c1f2;font-size:13px;line-height:1.55}
+.patch-summary{display:flex;align-items:center;gap:9px;padding:12px 14px;border:1px solid #a855f788;border-radius:18px;background:linear-gradient(110deg,#35105dce,#10051edb);box-shadow:0 0 22px #8b32d533;font-size:10px;font-weight:900;letter-spacing:1.5px;color:#e8d5ff}.patch-summary b{font-size:16px;color:#fff;margin-right:3px}.patch-eye{font-size:20px;color:#d8a5ff;text-shadow:0 0 12px #c084fc}.patch-refresh{margin-left:auto;border:1px solid #c084fc77;border-radius:12px;padding:7px 10px;background:#8b35d933;color:#f3e8ff;font-size:9px;font-weight:900;letter-spacing:1px}
+.patch-list{display:grid;gap:13px;margin:8px 0 18px}.patch-card{position:relative;display:flex;align-items:center;gap:13px;padding:15px 13px;border:1px solid #b66bfa99;border-radius:22px;background:linear-gradient(115deg,#210d39e8,#10071fdb);box-shadow:inset 0 0 22px #a855f71b,0 8px 25px #08001066;overflow:hidden}.patch-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#e9d5ff,#9333ea,#4c1d95);box-shadow:0 0 13px #c084fc}
+.patch-file-icon{flex:0 0 48px;width:48px;height:48px;display:grid;place-items:center;border-radius:16px;color:#f0d9ff;font-size:25px;background:radial-gradient(circle at 30% 20%,#b76aff,#461477 48%,#160824);box-shadow:0 0 17px #a855f766,inset 0 1px 3px #fff8}.patch-info{min-width:0;flex:1}.patch-info h3{margin:0 0 5px;color:#fff;font-size:15px;font-weight:900;overflow-wrap:anywhere}.patch-info p{margin:0;color:#cbb3e8;font-size:11px;line-height:1.45}.patch-meta{display:flex;gap:6px;align-items:center;margin-top:7px;color:#c084fc;font-size:9px;font-weight:800;letter-spacing:1px}.patch-dot{width:6px;height:6px;border-radius:50%;background:#c084fc;box-shadow:0 0 9px #c084fc}.patch-apply{flex:0 0 auto;border:1px solid #d8b4fe88;border-radius:13px;padding:10px 11px;color:white;background:linear-gradient(135deg,#a855f7,#6d28d9);font-size:10px;font-weight:900;letter-spacing:.7px;box-shadow:0 0 15px #9333ea66}
+.patch-empty{padding:26px 18px;text-align:center;border:1px dashed #a855f788;border-radius:20px;background:#160927b8}.patch-empty-icon{font-size:30px;color:#d8b4fe;text-shadow:0 0 15px #a855f7}.patch-empty h3{margin:8px 0;color:#f3e8ff;font-size:14px}.patch-empty p{margin:0;color:#c4a9df;font-size:11px;line-height:1.5}.patch-source-note{display:flex;gap:11px;padding:14px;margin:16px 0;border:1px solid #8b5bb866;border-radius:18px;background:#170b29cc}.patch-note-icon{font-size:22px;color:#d8b4fe}.patch-source-note b{font-size:11px;letter-spacing:1px;color:#f3e8ff}.patch-source-note p{margin:5px 0 0;color:#cbb3e8;font-size:10px;line-height:1.55}.patch-files-link{margin-top:12px}
 </style>
 </head>
 <body>
@@ -451,28 +474,7 @@ setInterval(()=>{if(Math.random()<.5)strike()},7000);
 
 
 
-.ffvn-app-identity{display:flex;align-items:center;gap:13px;padding:14px;margin:0 0 15px;border:1px solid #a855f788;border-radius:20px;background:linear-gradient(115deg,#281044eF,#10071fef);box-shadow:inset 0 0 20px #a855f71b}
-.ffvn-app-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#b76aff,#58218e 58%,#1b092e);color:#fff;font-size:16px;font-weight:1000;letter-spacing:-1px;box-shadow:0 0 17px #a855f766}
-.ffvn-app-copy{min-width:0;display:flex;flex-direction:column;gap:3px}.ffvn-app-copy>span{font-size:9px;font-weight:900;letter-spacing:1.6px;color:#c084fc}.ffvn-app-copy>b{font-size:15px;color:#fff}.ffvn-app-copy code{font-size:11px;color:#e9d5ff;overflow-wrap:anywhere}.ffvn-app-copy small{font-size:9px;line-height:1.4;color:#bfa8d9}
 
-/* FFVN: khu vực tạo/nhập patch là thao tác chính */
-.patch-create-panel{position:relative;padding:18px 16px 16px;margin:10px 0 22px;border:1px solid #bd78faad;border-radius:25px;background:linear-gradient(135deg,#351052ed 0%,#18092eeF 58%,#0c0619ed 100%);box-shadow:inset 0 0 28px #a855f722,0 10px 30px #05000b88;overflow:hidden}
-.patch-create-panel:after{content:"";position:absolute;right:-38px;top:-48px;width:150px;height:150px;border-radius:50%;background:#a855f72a;filter:blur(30px);pointer-events:none}
-.patch-create-title{display:flex;align-items:center;gap:12px;margin:10px 0 16px}
-.patch-create-symbol{width:48px;height:48px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#bd75ff,#6724a6);box-shadow:0 0 22px #a855f766;color:white;font-size:29px;font-weight:400}
-.patch-create-title h2{font-size:18px;letter-spacing:1px;color:#fff}.patch-create-title p{margin-top:5px;color:#d7c0ef;font-size:11px;line-height:1.5}
-.patch-import-action{position:relative;z-index:1;width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:13px;border:1px solid #e9d5ff8c;border-radius:17px;background:linear-gradient(100deg,#a34bea,#6d28d9);color:#fff;box-shadow:0 0 20px #9333ea55}
-.patch-import-icon{width:35px;height:35px;flex:0 0 35px;display:grid;place-items:center;border-radius:12px;background:#fff2;font-size:23px}
-.patch-import-action b{display:block;font-size:11px;letter-spacing:.5px}.patch-import-action small{display:block;margin-top:4px;color:#f0ddff;font-size:9px;line-height:1.4}.patch-import-arrow{margin-left:auto;font-size:25px}
-.patch-packages-section{margin-top:4px}.patch-packages-heading{display:flex;align-items:end;justify-content:space-between;gap:8px;margin:0 3px 12px}.patch-packages-heading .ptitle{margin-top:4px;font-size:21px}
-.patch-summary{margin-bottom:12px}
-
-/* PATCH SOURCE 3105 */
-.patch-head{padding:18px 4px 14px}.patch-kicker{font-size:10px;font-weight:900;letter-spacing:3px;color:#d8a5ff;text-shadow:0 0 14px #a855f7;margin:0 0 7px}.patch-head .ptitle{margin:0;font-size:25px;letter-spacing:1.5px}.patch-subtitle{margin:7px 0 15px;color:#d8c1f2;font-size:13px;line-height:1.55}
-.patch-summary{display:flex;align-items:center;gap:9px;padding:12px 14px;border:1px solid #a855f788;border-radius:18px;background:linear-gradient(110deg,#35105dce,#10051edb);box-shadow:0 0 22px #8b32d533;font-size:10px;font-weight:900;letter-spacing:1.5px;color:#e8d5ff}.patch-summary b{font-size:16px;color:#fff;margin-right:3px}.patch-eye{font-size:20px;color:#d8a5ff;text-shadow:0 0 12px #c084fc}.patch-refresh{margin-left:auto;border:1px solid #c084fc77;border-radius:12px;padding:7px 10px;background:#8b35d933;color:#f3e8ff;font-size:9px;font-weight:900;letter-spacing:1px}
-.patch-list{display:grid;gap:13px;margin:8px 0 18px}.patch-card{position:relative;display:flex;align-items:center;gap:13px;padding:15px 13px;border:1px solid #b66bfa99;border-radius:22px;background:linear-gradient(115deg,#210d39e8,#10071fdb);box-shadow:inset 0 0 22px #a855f71b,0 8px 25px #08001066;overflow:hidden}.patch-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#e9d5ff,#9333ea,#4c1d95);box-shadow:0 0 13px #c084fc}
-.patch-file-icon{flex:0 0 48px;width:48px;height:48px;display:grid;place-items:center;border-radius:16px;color:#f0d9ff;font-size:25px;background:radial-gradient(circle at 30% 20%,#b76aff,#461477 48%,#160824);box-shadow:0 0 17px #a855f766,inset 0 1px 3px #fff8}.patch-info{min-width:0;flex:1}.patch-info h3{margin:0 0 5px;color:#fff;font-size:15px;font-weight:900;overflow-wrap:anywhere}.patch-info p{margin:0;color:#cbb3e8;font-size:11px;line-height:1.45}.patch-meta{display:flex;gap:6px;align-items:center;margin-top:7px;color:#c084fc;font-size:9px;font-weight:800;letter-spacing:1px}.patch-dot{width:6px;height:6px;border-radius:50%;background:#c084fc;box-shadow:0 0 9px #c084fc}.patch-apply{flex:0 0 auto;border:1px solid #d8b4fe88;border-radius:13px;padding:10px 11px;color:white;background:linear-gradient(135deg,#a855f7,#6d28d9);font-size:10px;font-weight:900;letter-spacing:.7px;box-shadow:0 0 15px #9333ea66}
-.patch-empty{padding:26px 18px;text-align:center;border:1px dashed #a855f788;border-radius:20px;background:#160927b8}.patch-empty-icon{font-size:30px;color:#d8b4fe;text-shadow:0 0 15px #a855f7}.patch-empty h3{margin:8px 0;color:#f3e8ff;font-size:14px}.patch-empty p{margin:0;color:#c4a9df;font-size:11px;line-height:1.5}.patch-source-note{display:flex;gap:11px;padding:14px;margin:16px 0;border:1px solid #8b5bb866;border-radius:18px;background:#170b29cc}.patch-note-icon{font-size:22px;color:#d8b4fe}.patch-source-note b{font-size:11px;letter-spacing:1px;color:#f3e8ff}.patch-source-note p{margin:5px 0 0;color:#cbb3e8;font-size:10px;line-height:1.55}.patch-files-link{margin-top:12px}
 
 /* chuyển trang (nav dưới) */
 function go(pg){
