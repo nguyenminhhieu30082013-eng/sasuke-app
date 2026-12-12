@@ -552,11 +552,11 @@ private struct SasukeDashboardWebView: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
-        var onAction: (String) -> Void
+        var onAction: (String, [String: Any]) -> Void
         weak var webView: WKWebView?
         private var latestStateJSON = "{}"
 
-        init(onAction: @escaping (String) -> Void) { self.onAction = onAction }
+        init(onAction: @escaping (String, [String: Any]) -> Void) { self.onAction = onAction }
 
         func updateState(_ json: String) {
             latestStateJSON = json
