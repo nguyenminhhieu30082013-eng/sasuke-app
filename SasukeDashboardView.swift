@@ -38,34 +38,6 @@ private enum SASUKENativeSessionVault {
         return String(data: data, encoding: .utf8)
     }
 
-    static func saveActivatedKey(_ key: String) {
-        guard let data = key.data(using: .utf8) else { return }
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: "activated-key"
-        ]
-        SecItemDelete(query as CFDictionary)
-        var item = query
-        item[kSecValueData as String] = data
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(item as CFDictionary, nil)
-    }
-
-    static func loadActivatedKey() -> String? {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: "activated-key",
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne
-        ]
-        var result: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
-    }
-
     static func clear() {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -73,9 +45,6 @@ private enum SASUKENativeSessionVault {
             kSecAttrAccount as String: account
         ]
         SecItemDelete(query as CFDictionary)
-        var keyQuery = query
-        keyQuery[kSecAttrAccount as String] = "activated-key"
-        SecItemDelete(keyQuery as CFDictionary)
         UserDefaults.standard.removeObject(forKey: expiryKey)
         UserDefaults.standard.removeObject(forKey: unlimitedKey)
         UserDefaults.standard.removeObject(forKey: userKey)
@@ -108,7 +77,7 @@ private enum SASUKENativeSessionVault {
 /// available from the dashboard's native action bridge without replacing their logic.
 struct ContentView: View {
     @EnvironmentObject private var appState: AppState
-    @State private var isCheckingSavedSession = false
+    @State private var isCheckingSavedSession = true
     @State private var isAuthorized = false
     @State private var keyExpiresAt: Double?
     @State private var keyUnlimited = false
@@ -118,7 +87,7 @@ struct ContentView: View {
     @State private var showingLogs = false
     @State private var nativeSection: AppSection = .files
     @State private var authError: String?
-    @State private var savedActivatedKey = SASUKENativeSessionVault.loadActivatedKey()
+    @State private var didCheckSavedSession = false
 
     private let workerBaseURL = "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev"
 
@@ -142,9 +111,8 @@ struct ContentView: View {
                 .ignoresSafeArea()
             } else {
                 TBLWorkerLoginPage(
-                    savedKey: savedActivatedKey,
                     onAuthInfo: handleWorkerAuthInfo,
-                    onVerified: { },
+                    onVerified: { isAuthorized = true },
                     onFailure: { message in authError = message }
                 )
                 .overlay(alignment: .bottom) {
@@ -161,11 +129,7 @@ struct ContentView: View {
             }
         }
         .background(Color.black)
-        .onAppear {
-            // Luôn hiển thị trang xác thực khi mở app; chỉ điền lại key đã kích hoạt trên thiết bị.
-            isCheckingSavedSession = false
-            isAuthorized = false
-        }
+        .onAppear(perform: restoreSavedSessionIfNeeded)
         .sheet(isPresented: $showingNativeTools) {
             VStack(spacing: 0) {
                 HStack {
@@ -189,6 +153,40 @@ struct ContentView: View {
         .sheet(isPresented: $showingLogs) { LogView() }
     }
 
+    private func restoreSavedSessionIfNeeded() {
+        guard !didCheckSavedSession else { return }
+        didCheckSavedSession = true
+        guard let token = SASUKENativeSessionVault.load() else {
+            isCheckingSavedSession = false
+            return
+        }
+
+        guard let url = URL(string: workerBaseURL + "/api/native/session") else {
+            isCheckingSavedSession = false
+            return
+        }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        request.httpMethod = "GET"
+        request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let payload = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            DispatchQueue.main.async {
+                if status == 200, let payload, payload["ok"] as? Bool == true {
+                    applyKeyMetadata(payload)
+                    isAuthorized = true
+                } else if status == 401 {
+                    SASUKENativeSessionVault.clear()
+                    authError = "Phiên KEY đã hết hạn hoặc bị thu hồi. Vui lòng xác thực lại."
+                } else if error != nil {
+                    authError = "Không thể kiểm tra phiên đã lưu. Hãy kết nối mạng để xác thực."
+                }
+                isCheckingSavedSession = false
+            }
+        }.resume()
+    }
+
     private func handleWorkerAuthInfo(_ payload: [String: Any]) {
         applyKeyMetadata(payload)
         guard let key = payload["key"] as? String, !key.isEmpty,
@@ -200,31 +198,17 @@ struct ContentView: View {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONSerialization.data(withJSONObject: ["key": key, "deviceId": deviceID])
 
-        URLSession.shared.dataTask(with: request) { data, response, error in
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            guard status == 200,
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            guard (response as? HTTPURLResponse)?.statusCode == 200,
                   let data,
                   let nativePayload = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   nativePayload["ok"] as? Bool == true,
                   let token = nativePayload["token"] as? String,
-                  !token.isEmpty else {
-                DispatchQueue.main.async {
-                    authError = error != nil
-                        ? "Không thể kết nối máy chủ xác thực. Hãy thử lại."
-                        : "Key chưa được kích hoạt trên thiết bị này hoặc đã hết hạn."
-                }
-                return
-            }
+                  !token.isEmpty else { return }
 
             SASUKENativeSessionVault.save(token: token)
-            SASUKENativeSessionVault.saveActivatedKey(key)
             SASUKENativeSessionVault.saveMetadata(nativePayload)
-            DispatchQueue.main.async {
-                savedActivatedKey = key
-                applyKeyMetadata(nativePayload)
-                authError = nil
-                isAuthorized = true
-            }
+            DispatchQueue.main.async { applyKeyMetadata(nativePayload) }
         }.resume()
     }
 
@@ -267,13 +251,12 @@ struct ContentView: View {
 }
 
 private struct TBLWorkerLoginPage: UIViewRepresentable {
-    let savedKey: String?
     let onAuthInfo: ([String: Any]) -> Void
     let onVerified: () -> Void
     let onFailure: (String) -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(savedKey: savedKey, onAuthInfo: onAuthInfo, onVerified: onVerified, onFailure: onFailure)
+        Coordinator(onAuthInfo: onAuthInfo, onVerified: onVerified, onFailure: onFailure)
     }
 
     func makeUIView(context: Context) -> WKWebView {
@@ -329,14 +312,12 @@ private struct TBLWorkerLoginPage: UIViewRepresentable {
     """#
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
-        private let savedKey: String?
         private let onAuthInfo: ([String: Any]) -> Void
         private let onVerified: () -> Void
         private let onFailure: (String) -> Void
         private var didVerify = false
 
-        init(savedKey: String?, onAuthInfo: @escaping ([String: Any]) -> Void, onVerified: @escaping () -> Void, onFailure: @escaping (String) -> Void) {
-            self.savedKey = savedKey
+        init(onAuthInfo: @escaping ([String: Any]) -> Void, onVerified: @escaping () -> Void, onFailure: @escaping (String) -> Void) {
             self.onAuthInfo = onAuthInfo
             self.onVerified = onVerified
             self.onFailure = onFailure
@@ -351,38 +332,6 @@ private struct TBLWorkerLoginPage: UIViewRepresentable {
                   let deviceID = payload["deviceId"] as? String,
                   deviceID.range(of: "^[a-fA-F0-9]{48,128}$", options: .regularExpression) != nil else { return }
             onAuthInfo(payload)
-        }
-
-        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            guard let savedKey, !savedKey.isEmpty,
-                  let data = try? JSONSerialization.data(withJSONObject: [savedKey]),
-                  let encoded = String(data: data, encoding: .utf8) else { return }
-            let script = """
-            (function(){
-              var values = (encoded);
-              var key = values[0];
-              function fill(){
-                var inputs = Array.from(document.querySelectorAll('input'));
-                var target = inputs.find(function(el){
-                  var hint = [el.name, el.id, el.placeholder, el.getAttribute('aria-label')].join(' ').toLowerCase();
-                  return /key|license|activation|mã|khóa/.test(hint);
-                }) || inputs[0];
-                if (!target || target.value === key) return !!target;
-                var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-                setter.call(target, key);
-                target.dispatchEvent(new Event('input', {bubbles:true}));
-                target.dispatchEvent(new Event('change', {bubbles:true}));
-                return true;
-              }
-              if (fill()) return;
-              var observer = new MutationObserver(function(){
-                if (fill()) observer.disconnect();
-              });
-              observer.observe(document.documentElement, {childList:true, subtree:true});
-              setTimeout(function(){ observer.disconnect(); }, 10000);
-            })();
-            """
-            webView.evaluateJavaScript(script, completionHandler: nil)
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
