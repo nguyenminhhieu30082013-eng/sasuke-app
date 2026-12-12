@@ -275,7 +275,8 @@ jobs:
             exit 1
           fi
           APP_ROOT="$(dirname "$(dirname "$PROJECT_FILE")")/ThreeOneOSFive"
-          mapfile -t ICON_SETS < <(find "$APP_ROOT" -type d -name '*.appiconset' -print)
+          ICON_SETS=()
+          while IFS= read -r ICON_SET_PATH; do ICON_SETS+=("$ICON_SET_PATH"); done < <(find "$APP_ROOT" -type d -name '*.appiconset' -print)
           if [ "${#ICON_SETS[@]}" -eq 0 ]; then
             echo "::error::No .appiconset found in the app source; refusing to produce an IPA with an unchanged icon."
             exit 1
@@ -295,20 +296,20 @@ jobs:
           root = pathlib.Path(sys.argv[1])
           temp = pathlib.Path(os.environ["TEMP"])
           specs = [
-              ("iphone","20","2",40), ("iphone","20","3",60),
-              ("iphone","29","2",58), ("iphone","29","3",87),
-              ("iphone","40","2",80), ("iphone","40","3",120),
-              ("iphone","60","2",120), ("iphone","60","3",180),
-              ("ipad","20","1",20), ("ipad","20","2",40),
-              ("ipad","29","1",29), ("ipad","29","2",58),
-              ("ipad","40","1",40), ("ipad","40","2",80),
-              ("ipad","76","1",76), ("ipad","76","2",152),
-              ("ipad","83.5","2",167),
-              ("ios-marketing","1024","1",1024),
+              ("iphone","20","2x",40), ("iphone","20","3x",60),
+              ("iphone","29","2x",58), ("iphone","29","3x",87),
+              ("iphone","40","2x",80), ("iphone","40","3x",120),
+              ("iphone","60","2x",120), ("iphone","60","3x",180),
+              ("ipad","20","1x",20), ("ipad","20","2x",40),
+              ("ipad","29","1x",29), ("ipad","29","2x",58),
+              ("ipad","40","1x",40), ("ipad","40","2x",80),
+              ("ipad","76","1x",76), ("ipad","76","2x",152),
+              ("ipad","83.5","2x",167),
+              ("ios-marketing","1024","1x",1024),
           ]
           images = []
           for idiom, size, scale, pixels in specs:
-              filename = f"sasuke-{idiom}-{size.replace('.', '_')}@{scale}x.png"
+              filename = f"sasuke-{idiom}-{size.replace('.', '_')}@{scale}.png"
               subprocess.run(["sips","-z",str(pixels),str(pixels),str(temp/"square.png"),"--out",str(root/filename)],check=True,stdout=subprocess.DEVNULL)
               entry = {"filename":filename,"idiom":idiom,"scale":scale}
               if idiom == "ios-marketing":
@@ -316,7 +317,7 @@ jobs:
               else:
                   entry["size"] = size + "x" + size
               images.append(entry)
-          (root/"Contents.json").write_text(json.dumps({"images":images,"info":{"author":"xcode","version":1}},indent=2)+"\\n")
+          (root/"Contents.json").write_text(json.dumps({"images":images,"info":{"author":"xcode","version":1}},indent=2)+"\n")
           print(f"Replaced {len(images)} icon sizes in {root}")
           PY
           done
