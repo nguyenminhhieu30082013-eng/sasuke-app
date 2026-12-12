@@ -36,6 +36,14 @@ jobs:
           mkdir -p extracted
           unzip -q "$ARCHIVE" -d extracted
 
+      - name: Preserve extracted source for feature audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: SASUKE-source-review
+          path: extracted/
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Apply targeted SwiftUI compatibility fix
         shell: bash
         run: |
