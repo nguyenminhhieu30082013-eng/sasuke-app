@@ -260,9 +260,9 @@ jobs:
 
           mkdir -p build
           if [ "$KIND" = "workspace" ]; then
-            xcodebuild -workspace "$PROJECT_PATH" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
+            xcodebuild -workspace "$PROJECT_PATH" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData PRODUCT_BUNDLE_IDENTIFIER=com.tinhbatlucdev.sasuke INFOPLIST_KEY_CFBundleIdentifier=com.tinhbatlucdev.sasuke INFOPLIST_KEY_CFBundleDisplayName=SASUKE CODE_SIGNING_ALLOWED=NO build
           else
-            xcodebuild -project "$PROJECT_PATH" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
+            xcodebuild -project "$PROJECT_PATH" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData PRODUCT_BUNDLE_IDENTIFIER=com.tinhbatlucdev.sasuke INFOPLIST_KEY_CFBundleIdentifier=com.tinhbatlucdev.sasuke INFOPLIST_KEY_CFBundleDisplayName=SASUKE CODE_SIGNING_ALLOWED=NO build
           fi
 
           APP="$(find build/DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
@@ -272,14 +272,19 @@ jobs:
           fi
           mkdir -p build/Payload
           cp -R "$APP" build/Payload/
-          (cd build && /usr/bin/zip -qr SASUKE-unsigned.ipa Payload)
-          echo "ipa=build/SASUKE-unsigned.ipa" >> "$GITHUB_OUTPUT"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.tinhbatlucdev.sasuke' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName SASUKE' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleName SASUKE' "$APP/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "com.tinhbatlucdev.sasuke"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist")" = "SASUKE"
+          (cd build && /usr/bin/zip -qr SASUKE.ipa Payload)
+          echo "ipa=build/SASUKE.ipa" >> "$GITHUB_OUTPUT"
 
       - name: Upload unsigned IPA
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: SASUKE-3105-unsigned-IPA
+          name: SASUKE-unsigned-IPA
           path: ${{ steps.build.outputs.ipa }}
           if-no-files-found: error
           retention-days: 7
