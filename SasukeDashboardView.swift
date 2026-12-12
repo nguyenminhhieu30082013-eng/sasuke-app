@@ -240,6 +240,10 @@ struct ContentView: View {
             appState.retry()
         case "refreshSandbox":
             appState.refreshStatus()
+        case "openZalo":
+            if let url = URL(string: "https://zalo.me/84362627341") {
+                UIApplication.shared.open(url)
+            }
         default:
             break
         }
@@ -392,7 +396,8 @@ private struct SasukeDashboardWebView: UIViewRepresentable {
         var payload: [String: Any] = [
             "user": keyUser,
             "unlimited": keyUnlimited,
-            "sandboxStatus": sandboxStatus
+            "sandboxStatus": sandboxStatus,
+            "iosVersion": UIDevice.current.systemVersion
         ]
         if let keyExpiresAt {
             payload["keyExpiresAt"] = NSNumber(value: keyExpiresAt)
@@ -429,7 +434,7 @@ private struct SasukeDashboardWebView: UIViewRepresentable {
             guard message.name == "sasukeBridge", message.frameInfo.isMainFrame,
                   let payload = message.body as? [String: Any],
                   let action = payload["action"] as? String else { return }
-            let allowed = ["openFiles", "openFreeFire", "openPatches", "openPatchCenter", "openSettings", "openLogs", "retrySandbox", "refreshSandbox"]
+            let allowed = ["openFiles", "openFreeFire", "openPatches", "openPatchCenter", "openSettings", "openLogs", "retrySandbox", "refreshSandbox", "openZalo"]
             guard allowed.contains(action) else { return }
             DispatchQueue.main.async { self.onAction(action) }
         }
