@@ -664,6 +664,7 @@ if "id=\"sasuke-welcome-motion-refinement\"" not in html:
         r'Xác\s*Thực\s*Key\s*Thành\s*Công',
         'Chào mừng trở lại',
         html,
+        count=1,
         flags=re.I
     )
 
