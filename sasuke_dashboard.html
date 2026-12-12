@@ -263,6 +263,13 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
   -webkit-user-select:none;
   -webkit-tap-highlight-color:transparent;
 }
+
+/* FIX HIT-TESTING THANH ĐIỀU HƯỚNG iOS WKWebView: nav nằm ngoài .app */
+#nav.nav{position:fixed!important;z-index:9999!important;isolation:isolate;pointer-events:auto!important;touch-action:manipulation;transform:translateZ(0);-webkit-transform:translateZ(0)}
+#nav.nav .nv{position:relative;z-index:1;display:flex;flex:1;min-width:0;pointer-events:auto!important;touch-action:manipulation!important;-webkit-appearance:none;appearance:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#nav.nav .nv svg,#nav.nav .nv span{pointer-events:none}
+#nav.nav .nv:active{transform:scale(.97);background-color:rgba(168,85,247,.18)}
+
 /* Thẻ AIM không nhận chạm toàn vùng: chỉ ô icon là vùng kích hoạt. */
 .app .feat{pointer-events:none!important}
 .app .feat .ico{pointer-events:auto!important;cursor:pointer;touch-action:manipulation}
@@ -374,6 +381,10 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
 
     <!-- ===== FFVN / TẠO, NHẬP VÀ ÁP DỤNG PATCH 3105 ===== -->
     <div class="page" id="pg-ffvn">
+      <section class="ffvn-app-identity glass" aria-label="Ứng dụng Free Fire VN">
+        <div class="ffvn-app-icon">FF</div>
+        <div class="ffvn-app-copy"><span>ỨNG DỤNG MỤC TIÊU</span><b>Free Fire VN</b><code id="ffvn-bundle-id">com.garena.ffvn</code><small id="ffvn-app-status">Bundle ID được hiển thị theo cấu hình source. iOS không cung cấp danh sách app đã cài chỉ bằng Bundle ID.</small></div>
+      </section>
       <section class="patch-create-panel">
         <div class="patch-kicker">SASUKE · SOURCE 3105</div>
         <div class="patch-create-title"><span class="patch-create-symbol">＋</span><div><h2>TẠO / NHẬP PATCH</h2><p>Quản lý gói patch bằng Patch Center gốc của source 3105.</p></div></div>
@@ -443,7 +454,7 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
 <!-- NAV DƯỚI -->
 <nav class="nav" id="nav">
   <button class="nv active" data-pg="home"><svg><use href="#i-home"/></svg>Trang chủ</button>
-  <button class="nv" data-pg="ffvn"><svg><use href="#i-aim"/></svg>FFVN</button>
+  <button class="nv" type="button" data-pg="ffvn" aria-label="Mở tab FFVN"><svg aria-hidden="true"><use href="#i-aim"/></svg><span>FFVN</span></button>
   <button class="nv" data-pg="account"><svg><use href="#i-user"/></svg>Hồ sơ</button>
 </nav>
 
@@ -469,6 +480,11 @@ function strike(){if(!cfg.lightning)return;const f=$('#flash');f.classList.remov
 setInterval(()=>{if(Math.random()<.5)strike()},7000);
 
 
+
+
+.ffvn-app-identity{display:flex;align-items:center;gap:13px;padding:14px;margin:0 0 15px;border:1px solid #a855f788;border-radius:20px;background:linear-gradient(115deg,#281044eF,#10071fef);box-shadow:inset 0 0 20px #a855f71b}
+.ffvn-app-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#b76aff,#58218e 58%,#1b092e);color:#fff;font-size:16px;font-weight:1000;letter-spacing:-1px;box-shadow:0 0 17px #a855f766}
+.ffvn-app-copy{min-width:0;display:flex;flex-direction:column;gap:3px}.ffvn-app-copy>span{font-size:9px;font-weight:900;letter-spacing:1.6px;color:#c084fc}.ffvn-app-copy>b{font-size:15px;color:#fff}.ffvn-app-copy code{font-size:11px;color:#e9d5ff;overflow-wrap:anywhere}.ffvn-app-copy small{font-size:9px;line-height:1.4;color:#bfa8d9}
 
 /* FFVN: khu vực tạo/nhập patch là thao tác chính */
 .patch-create-panel{position:relative;padding:18px 16px 16px;margin:10px 0 22px;border:1px solid #bd78faad;border-radius:25px;background:linear-gradient(135deg,#351052ed 0%,#18092eeF 58%,#0c0619ed 100%);box-shadow:inset 0 0 28px #a855f722,0 10px 30px #05000b88;overflow:hidden}
@@ -531,7 +547,7 @@ function activateControl(el){
   if(el.matches('.feat .ico')){const card=el.closest('.feat');if(card)toggleFeature(card);return;}
   if(el.matches('.sw')){toggleSetting(el);return;}
 }
-const interactiveSelector='.nv,.tab,.feat .ico,.sw,[data-go],[data-native-action]';
+const interactiveSelector='#nav .nv,.nv,.tab,.feat .ico,.sw,[data-go],[data-native-action]';
 let lastTouchAt=0,lastTouchTarget=null;
 /* Một luồng click duy nhất: tránh pointerup + touchend + click kích hoạt lặp trên iPhone. */
 document.addEventListener('click',event=>{
