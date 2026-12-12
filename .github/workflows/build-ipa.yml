@@ -1,0 +1,111 @@
+name: Build SASUKE IPA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Source-3105-app.zip'
+      - '.github/workflows/build-ipa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify and inspect source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="Source-3105-app.zip"
+          if [ ! -f "$ARCHIVE" ]; then
+            echo "::error::Expected source archive $ARCHIVE was not found."
+            find . -maxdepth 3 -type f -print
+            exit 1
+          fi
+          echo "Archive: $ARCHIVE"
+          unzip -t "$ARCHIVE"
+          echo "---- Archive contents (first 200 entries) ----"
+          unzip -Z1 "$ARCHIVE" | sed -n '1,200p'
+          mkdir -p extracted
+          unzip -q "$ARCHIVE" -d extracted
+
+      - name: Locate or generate Xcode project
+        id: locate
+        shell: bash
+        run: |
+          set -euo pipefail
+          SPEC="$(find extracted -name project.yml -not -path '*/__MACOSX/*' -print -quit)"
+          if [ -n "$SPEC" ]; then
+            brew install xcodegen
+            xcodegen generate --spec "$SPEC"
+          fi
+
+          WORKSPACE="$(find extracted -name '*.xcworkspace' -not -path '*/__MACOSX/*' -print -quit)"
+          PROJECT="$(find extracted -name '*.xcodeproj' -not -path '*/__MACOSX/*' -print -quit)"
+
+          if [ -n "$WORKSPACE" ]; then
+            echo "kind=workspace" >> "$GITHUB_OUTPUT"
+            echo "path=$WORKSPACE" >> "$GITHUB_OUTPUT"
+          elif [ -n "$PROJECT" ]; then
+            echo "kind=project" >> "$GITHUB_OUTPUT"
+            echo "path=$PROJECT" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::No Xcode workspace, project, or project.yml was found in Source-3105-app.zip."
+            find extracted -maxdepth 5 -type f | sed -n '1,250p'
+            exit 1
+          fi
+
+      - name: Select scheme and build unsigned iOS app
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          KIND="${{ steps.locate.outputs.kind }}"
+          PROJECT_PATH="${{ steps.locate.outputs.path }}"
+
+          if [ "$KIND" = "workspace" ]; then
+            LIST_JSON="$(xcodebuild -list -json -workspace "$PROJECT_PATH")"
+          else
+            LIST_JSON="$(xcodebuild -list -json -project "$PROJECT_PATH")"
+          fi
+          echo "$LIST_JSON"
+
+          SCHEME="$(printf '%s' "$LIST_JSON" | python3 -c 'import json,sys; d=json.load(sys.stdin); x=d.get("workspace",d.get("project",{})); a=x.get("schemes",[]); print(a[0] if a else "")')"
+          if [ -z "$SCHEME" ]; then
+            echo "::error::No shared Xcode scheme was found."
+            exit 1
+          fi
+          echo "Building scheme: $SCHEME"
+
+          mkdir -p build
+          if [ "$KIND" = "workspace" ]; then
+            xcodebuild -workspace "$PROJECT_PATH" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
+          else
+            xcodebuild -project "$PROJECT_PATH" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
+          fi
+
+          APP="$(find build/DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
+          if [ -z "$APP" ]; then
+            echo "::error::Xcode build completed without producing an .app."
+            exit 1
+          fi
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          (cd build && /usr/bin/zip -qr SASUKE-unsigned.ipa Payload)
+          echo "ipa=build/SASUKE-unsigned.ipa" >> "$GITHUB_OUTPUT"
+
+      - name: Upload unsigned IPA
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SASUKE-3105-unsigned-IPA
+          path: ${{ steps.build.outputs.ipa }}
+          if-no-files-found: error
+          retention-days: 7
