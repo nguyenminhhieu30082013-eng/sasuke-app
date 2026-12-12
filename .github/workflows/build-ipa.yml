@@ -52,10 +52,10 @@ jobs:
           fi
 
           echo "---- Swift/Xcode source discovery after archive expansion ----"
-          find extracted -type f -name 'SettingsView.swift' -print | head -200
-find extracted -type f -name 'project.pbxproj' -print | head -200
-find extracted -type d -name '*.xcodeproj' -print | head -200
-find extracted -type d -name '*.xcworkspace' -print | head -200
+                    find extracted -type f -name 'SettingsView.swift' -print | head -200
+          find extracted -type f -name 'project.pbxproj' -print | head -200
+          find extracted -type d -name '*.xcodeproj' -print | head -200
+          find extracted -type d -name '*.xcworkspace' -print | head -200
 
       - name: Apply targeted SwiftUI compatibility fix
         shell: bash
