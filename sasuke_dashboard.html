@@ -57,7 +57,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index
 .sep{width:1px;align-self:stretch;background:linear-gradient(transparent,rgba(168,85,247,.6),transparent)}
 .key{text-align:center;padding:0 4px}
 .key small{display:block;font-size:11px;letter-spacing:2.5px;font-weight:700;color:var(--p3)}
-.key b{display:block;font-size:20px;font-weight:800;letter-spacing:2px;margin:8px 0 6px;font-variant-numeric:tabular-nums;
+.key b{display:block;font-size:14px;font-weight:800;letter-spacing:2px;margin:8px 0 6px;font-variant-numeric:tabular-nums;
   text-shadow:0 0 10px var(--glow)}
 .key svg{fill:#f472b6;stroke:none;font-size:20px;filter:drop-shadow(0 0 6px #ec4899);animation:fl2 2s ease-in-out infinite}
 @keyframes fl2{50%{transform:translateY(-3px) scale(1.12)}}
@@ -444,17 +444,21 @@ $$('[data-native-action]').forEach(el=>{
 let keyExpiresAt=null,keyUnlimited=false;
 const pad=n=>String(n).padStart(2,'0');
 function tick(){
-  let value='Đang đồng bộ...';
-  if(keyUnlimited)value='Không thời hạn';
+  let compact='Đang đồng bộ...',detailed=compact;
+  if(keyUnlimited){compact='Không thời hạn';detailed=compact;}
   else if(keyExpiresAt!==null){
     const left=keyExpiresAt-Date.now();
-    if(left<=0)value='Đã hết hạn';
+    if(left<=0){compact='Đã hết hạn';detailed=compact;}
     else{
       const days=Math.floor(left/864e5),hours=Math.floor(left%864e5/36e5),minutes=Math.floor(left%36e5/6e4),seconds=Math.floor(left%6e4/1e3);
-      value=(days?days+' ngày ':'')+pad(hours)+':'+pad(minutes)+':'+pad(seconds);
+      const clock=pad(hours)+':'+pad(minutes)+':'+pad(seconds);
+      compact=(days?days+'d ':'')+clock;
+      detailed=(days?days+' ngày ':'')+clock;
     }
   }
-  ['#kt','#kt2'].forEach(selector=>{const el=$(selector);if(el)el.textContent=value});
+  const head=$('#kt'),account=$('#kt2');
+  if(head)head.textContent=compact;
+  if(account)account.textContent=detailed;
 }
 window.sasukeUpdateNativeState=function(data){
   data=data||{};
