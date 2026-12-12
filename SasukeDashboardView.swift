@@ -494,6 +494,7 @@ private struct SasukeDashboardWebView: UIViewRepresentable {
             "unlimited": keyUnlimited,
             "sandboxStatus": sandboxStatus,
             "iosVersion": UIDevice.current.systemVersion,
+            "freeFireBundleID": "com.garena.ffvn",
             "patches": Self.availablePatchFiles().map { ["name": $0, "displayName": URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent] }
         ]
         if let keyExpiresAt {
