@@ -171,49 +171,30 @@ struct ContentView: View {
         .sheet(isPresented: $showingLogs) { LogView() }
     }
 
-    private func syncGitHubPatchesFromGitHub() {
-        guard let apiURL = URL(string: "https://api.github.com/repos/nguyenminhhieu30082013-eng/sasuke-app/contents/Patches?ref=main") else { return }
-        var request = URLRequest(url: apiURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 25)
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        URLSession.shared.dataTask(with: request) { data, response, error in
-            guard error == nil,
-                  (response as? HTTPURLResponse)?.statusCode == 200,
-                  let data,
-                  let listing = try? JSONDecoder().decode([GitHubPatchFile].self, from: data) else { return }
+    private func installBundledPatches() {
+        let fileManager = FileManager.default
+        guard let bundlePatchDirectory = Bundle.main.resourceURL?.appendingPathComponent("SASUKE-Patches", isDirectory: true),
+              let documents = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
 
-            let patchFiles = listing.filter {
-                $0.type == "file" &&
-                $0.name.lowercased().hasSuffix(".3105") &&
-                $0.download_url != nil
-            }
-            let fileManager = FileManager.default
-            guard let documents = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
-            let patchDirectory = documents.appendingPathComponent("3105/Patches", isDirectory: true)
-            do {
-                try fileManager.createDirectory(at: patchDirectory, withIntermediateDirectories: true)
-            } catch {
-                return
-            }
+        let destinationDirectory = documents.appendingPathComponent("3105/Patches", isDirectory: true)
+        do {
+            try fileManager.createDirectory(at: destinationDirectory, withIntermediateDirectories: true)
+            let bundledFiles = try fileManager.contentsOfDirectory(
+                at: bundlePatchDirectory,
+                includingPropertiesForKeys: [.isRegularFileKey],
+                options: [.skipsHiddenFiles]
+            ).filter { $0.pathExtension.lowercased() == "3105" }
 
-            let group = DispatchGroup()
-            for patch in patchFiles {
-                guard let rawURL = patch.download_url, let downloadURL = URL(string: rawURL) else { continue }
-                group.enter()
-                URLSession.shared.dataTask(with: downloadURL) { fileData, fileResponse, downloadError in
-                    defer { group.leave() }
-                    guard downloadError == nil,
-                          (fileResponse as? HTTPURLResponse)?.statusCode == 200,
-                          let fileData else { return }
-                    let safeName = URL(fileURLWithPath: patch.name).lastPathComponent
-                    guard !safeName.isEmpty else { return }
-                    let destination = patchDirectory.appendingPathComponent(safeName)
-                    try? fileData.write(to: destination, options: .atomic)
-                }.resume()
+            for sourceURL in bundledFiles {
+                let destinationURL = destinationDirectory.appendingPathComponent(sourceURL.lastPathComponent)
+                if fileManager.fileExists(atPath: destinationURL.path) {
+                    try fileManager.removeItem(at: destinationURL)
+                }
+                try fileManager.copyItem(at: sourceURL, to: destinationURL)
             }
-            group.notify(queue: .main) {
-                // Tệp đã được tải vào vùng Documents của ứng dụng; không tự áp dụng patch.
-            }
-        }.resume()
+        } catch {
+            print("SASUKE bundled patch install error: \\(error.localizedDescription)")
+        }
     }
 
     private func restoreSavedSessionIfNeeded() {
@@ -300,7 +281,7 @@ struct ContentView: View {
             showingNativeTools = true
         case "openPatches", "openPatchCenter":
             nativeSection = .installed
-            syncGitHubPatchesFromGitHub()
+            installBundledPatches()
             showingNativeTools = true
         case "openSettings":
             showingSettings = true
