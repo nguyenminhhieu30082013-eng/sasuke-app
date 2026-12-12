@@ -122,6 +122,7 @@ struct ContentView: View {
             } else if isAuthorized {
                 SasukeDashboardWebView(
                     patchRefreshToken: patchRefreshToken,
+                    patchStatus: patchStatus,
                     keyExpiresAt: keyExpiresAt,
                     keyUnlimited: keyUnlimited,
                     keyUser: keyUser,
@@ -209,6 +210,45 @@ struct ContentView: View {
         }
     }
 
+    private func applyPatch(named name: String) {
+        guard !name.isEmpty else {
+            patchStatus = "Không xác định được file patch."
+            return
+        }
+        installBundledPatches()
+        guard let item = PatchProjectLibrary.load().first(where: {
+            $0.packageURL.lastPathComponent == name
+        }) else {
+            patchStatus = "Không tìm thấy patch: \(name)"
+            return
+        }
+        guard let baseProject = item.project else {
+            patchStatus = "Patch bị khóa hoặc không đọc được nội dung."
+            return
+        }
+
+        patchStatus = "Đang áp dụng \(baseProject.name)..."
+        Task.detached(priority: .userInitiated) {
+            do {
+                let project = item.summary.schemaVersion >= 2 && item.canInspectContents
+                    ? try PatchProjectLibrary.synchronizeWorkspace(item: item)
+                    : baseProject
+                _ = try DevicePatchService.apply(project: project)
+                await MainActor.run {
+                    patchStatus = "✓ Đã áp dụng: \(baseProject.name)"
+                }
+            } catch let error as PatchPackageError {
+                await MainActor.run {
+                    patchStatus = "Không áp dụng được: \(error.localizationKey)"
+                }
+            } catch {
+                await MainActor.run {
+                    patchStatus = "Áp dụng thất bại: \(error.localizedDescription)"
+                }
+            }
+        }
+    }
+
     private func restoreSavedSessionIfNeeded() {
         guard !didCheckSavedSession else { return }
         didCheckSavedSession = true
@@ -284,13 +324,15 @@ struct ContentView: View {
         }
     }
 
-    private func handleNativeAction(_ action: String) {
+    private func handleNativeAction(_ action: String, payload: [String: Any] = [:]) {
         switch action {
         case "switchHaptic":
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         case "openFiles", "openFreeFire":
             nativeSection = .files
             showingNativeTools = true
+        case "applyPatch":
+            applyPatch(named: payload["name"] as? String ?? "")
         case "refreshPatches":
             installBundledPatches()
             patchRefreshToken += 1
@@ -438,11 +480,12 @@ private struct TBLWorkerLoginPage: UIViewRepresentable {
 
 private struct SasukeDashboardWebView: UIViewRepresentable {
     let patchRefreshToken: Int
+    let patchStatus: String
     let keyExpiresAt: Double?
     let keyUnlimited: Bool
     let keyUser: String
     let sandboxStatus: String
-    let onAction: (String) -> Void
+    let onAction: (String, [String: Any]) -> Void
 
     private static func availablePatchFiles() -> [String] {
         let fm = FileManager.default
@@ -495,7 +538,8 @@ private struct SasukeDashboardWebView: UIViewRepresentable {
             "sandboxStatus": sandboxStatus,
             "iosVersion": UIDevice.current.systemVersion,
             "freeFireBundleID": "com.garena.ffvn",
-            "patches": Self.availablePatchFiles().map { ["name": $0, "displayName": URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent] }
+            "patches": Self.availablePatchFiles().map { ["name": $0, "displayName": URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent] },
+            "patchStatus": patchStatus
         ]
         if let keyExpiresAt {
             payload["keyExpiresAt"] = NSNumber(value: keyExpiresAt)
@@ -532,9 +576,9 @@ private struct SasukeDashboardWebView: UIViewRepresentable {
             guard message.name == "sasukeBridge", message.frameInfo.isMainFrame,
                   let payload = message.body as? [String: Any],
                   let action = payload["action"] as? String else { return }
-            let allowed = ["switchHaptic", "openFiles", "openFreeFire", "openPatches", "openPatchCenter", "refreshPatches", "openSettings", "openLogs", "retrySandbox", "refreshSandbox", "openZalo"]
+            let allowed = ["switchHaptic", "openFiles", "openFreeFire", "openPatches", "openPatchCenter", "refreshPatches", "applyPatch", "openSettings", "openLogs", "retrySandbox", "refreshSandbox", "openZalo"]
             guard allowed.contains(action) else { return }
-            DispatchQueue.main.async { self.onAction(action) }
+            DispatchQueue.main.async { self.onAction(action, payload) }
         }
     }
 }
