@@ -213,13 +213,13 @@ jobs:
                   raise SystemExit("Native applyPatch method insertion point was not found.")
               swift = swift.replace(marker, method + marker, 1)
           action_marker = '''        case "applyPatch":
-                      applyPatch(named: payload["name"] as? String ?? "")'''
+            applyPatch(named: payload["name"] as? String ?? "")'''
           if 'case "restorePatches":' not in swift:
               if action_marker not in swift:
                   raise SystemExit("Native action switch insertion point was not found.")
               swift = swift.replace(action_marker, action_marker + '''
-                  case "restorePatches":
-                      restoreAllPatches()''', 1)
+        case "restorePatches":
+            restoreAllPatches()''', 1)
           allowed_marker = '"refreshPatches", "applyPatch", "openSettings"'
           if '"restorePatches"' not in swift[swift.index('let allowed ='):swift.index('guard allowed.contains')]:
               if allowed_marker not in swift:
