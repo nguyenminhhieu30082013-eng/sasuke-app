@@ -36,14 +36,6 @@ jobs:
           mkdir -p extracted
           unzip -q "$ARCHIVE" -d extracted
 
-      - name: Preserve extracted source for feature audit
-        uses: actions/upload-artifact@v4
-        with:
-          name: SASUKE-source-review
-          path: extracted/
-          if-no-files-found: error
-          retention-days: 1
-
       - name: Apply targeted SwiftUI compatibility fix
         shell: bash
         run: |
@@ -95,30 +87,105 @@ jobs:
           print(f"Applied SwiftUI Section builder syntax in {path}; original ZIP remains unchanged.")
           PY
 
-      - name: Integrate native key authentication into app launch
+      - name: Integrate SASUKE dashboard and preserve native 3105 screens
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
+          PROJECT_FILE="$(find extracted -path '*/ThreeOneOSFive.xcodeproj/project.pbxproj' -print -quit)"
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "::error::ThreeOneOSFive.xcodeproj/project.pbxproj was not found."
+            exit 1
+          fi
+          APP_ROOT="$(dirname "$PROJECT_FILE")/ThreeOneOSFive"
+          test -f SasukeDashboardView.swift
+          test -f sasuke_dashboard.html
+          cp SasukeDashboardView.swift "$APP_ROOT/SasukeDashboardView.swift"
+          cp sasuke_dashboard.html "$APP_ROOT/sasuke_dashboard.html"
 
-          files = list(Path("extracted").glob("**/App.swift"))
-          if len(files) != 1:
-              raise SystemExit(f"Expected one App.swift, found {len(files)}")
-          path = files[0]
-          source = path.read_text()
-          old = "            ContentView()"
-          if source.count(old) != 1:
-              raise SystemExit(f"Expected one root ContentView(), found {source.count(old)}")
-          source = source.replace(old, "            TBLKeyAuthGate { ContentView() }", 1)
-          if "import UIKit" not in source:
-              source = source.replace("import SwiftUI", "import SwiftUI" + chr(10) + "import UIKit", 1)
-          if "import WebKit" not in source:
-              source = source.replace("import SwiftUI", "import SwiftUI" + chr(10) + "import WebKit", 1)
-          auth = r'''\n\n// Displays the user's existing Worker key page. After its own /api/verify\n// succeeds and navigates to /repo, hand off directly to the native app UI.\n@MainActor\nprivate struct TBLKeyAuthGate<Content: View>: View {\n    private let content: Content\n    @State private var isAuthorized = false\n    @State private var loadFailed = false\n\n    init(@ViewBuilder content: () -> Content) { self.content = content() }\n\n    var body: some View {\n        Group {\n            if isAuthorized {\n                content\n            } else {\n                TBLWorkerLoginPage(onVerified: { isAuthorized = true }, onFailure: { loadFailed = true })\n                    .overlay(alignment: .bottom) {\n                        if loadFailed {\n                            Text("Không tải được trang xác thực. Kiểm tra kết nối mạng và thử lại.")\n                                .font(.footnote).foregroundStyle(.white)\n                                .padding(12).frame(maxWidth: .infinity)\n                                .background(Color.black.opacity(0.85))\n                        }\n                    }\n            }\n        }\n    }\n}\n\nprivate struct TBLWorkerLoginPage: UIViewRepresentable {\n    let onVerified: () -> Void\n    let onFailure: () -> Void\n\n    func makeCoordinator() -> Coordinator { Coordinator(onVerified: onVerified, onFailure: onFailure) }\n\n    func makeUIView(context: Context) -> WKWebView {\n        let configuration = WKWebViewConfiguration()\n        let view = WKWebView(frame: .zero, configuration: configuration)\n        view.navigationDelegate = context.coordinator\n        view.isOpaque = false\n        view.backgroundColor = UIColor(red: 9/255, green: 10/255, blue: 13/255, alpha: 1)\n        view.scrollView.backgroundColor = view.backgroundColor\n        view.load(URLRequest(url: URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/")!))\n        return view\n    }\n\n    func updateUIView(_ uiView: WKWebView, context: Context) {}\n\n    final class Coordinator: NSObject, WKNavigationDelegate {\n        let onVerified: () -> Void\n        let onFailure: () -> Void\n        private var didVerify = false\n\n        init(onVerified: @escaping () -> Void, onFailure: @escaping () -> Void) {\n            self.onVerified = onVerified\n            self.onFailure = onFailure\n        }\n\n        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {\n            guard let url = navigationAction.request.url,\n                  url.host == "tinhbatluc-key.hk5ypn8wvy-437.workers.dev" else {\n                decisionHandler(.allow)\n                return\n            }\n            if url.path == "/repo" {\n                didVerify = true\n                decisionHandler(.cancel)\n                onVerified()\n                return\n            }\n            decisionHandler(.allow)\n        }\n\n        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {\n            onFailure()\n        }\n\n        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {\n            onFailure()\n        }\n    }\n}\n'''
-          source += auth.replace(chr(92) + "n", chr(10))
-          path.write_text(source)
-          print(f"Integrated native key gate into {path}; source ZIP remains untouched.")
+          python3 - "$APP_ROOT" "$PROJECT_FILE" <<'PY'
+          from pathlib import Path
+          import sys
+
+          app_root = Path(sys.argv[1])
+          project_path = Path(sys.argv[2])
+
+          content_path = app_root / "ContentView.swift"
+          source = content_path.read_text()
+          old_decl = "struct ContentView: View {"
+          if source.count(old_decl) != 1:
+              raise SystemExit(f"Expected one original ContentView declaration, found {source.count(old_decl)}")
+          source = source.replace(old_decl, "struct ThreeOneOSFiveContentView: View {", 1)
+
+          old_state = "@State private var tabNavigation = AppTabNavigationState()"
+          if source.count(old_state) != 1:
+              raise SystemExit("Could not find the original 3105 tab-navigation state.")
+          source = source.replace(old_state, "@State private var tabNavigation: AppTabNavigationState", 1)
+
+          init_marker = "    @State private var showLogs = false\n"
+          if source.count(init_marker) != 1:
+              raise SystemExit("Could not find the original ContentView state insertion point.")
+          source = source.replace(
+              init_marker,
+              init_marker + "\n"
+              "    init(initialSection: AppSection = .files) {\n"
+              "        _tabNavigation = State(initialValue: AppTabNavigationState(selectedTab: initialSection.rawValue))\n"
+              "    }\n",
+              1
+          )
+          content_path.write_text(source)
+
+          project = project_path.read_text()
+          required_markers = [
+              "/* Begin PBXBuildFile section */",
+              "/* Begin PBXFileReference section */",
+              "3105A021 /* ContentView.swift */,",
+              "3105A211,\n\t\t\t\t3105A228,",
+              "3105A200, 3105A201, 3105A203,"
+          ]
+          for marker in required_markers:
+              if marker not in project:
+                  raise SystemExit("Xcode project insertion point missing: " + marker)
+
+          project = project.replace(
+              "/* Begin PBXBuildFile section */",
+              "/* Begin PBXBuildFile section */\n"
+              "\t\t3105S200 /* SasukeDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105S100; };\n"
+              "\t\t3105S201 /* sasuke_dashboard.html in Resources */ = {isa = PBXBuildFile; fileRef = 3105S101; };",
+              1
+          )
+          project = project.replace(
+              "/* Begin PBXFileReference section */",
+              "/* Begin PBXFileReference section */\n"
+              "\t\t3105S100 /* SasukeDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SasukeDashboardView.swift; sourceTree = \"<group>\"; };\n"
+              "\t\t3105S101 /* sasuke_dashboard.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = sasuke_dashboard.html; sourceTree = \"<group>\"; };",
+              1
+          )
+          project = project.replace(
+              "3105A021 /* ContentView.swift */,",
+              "3105A021 /* ContentView.swift */,\n\t\t\t\t3105S100 /* SasukeDashboardView.swift */,\n\t\t\t\t3105S101 /* sasuke_dashboard.html */,",
+              1
+          )
+          project = project.replace(
+              "3105A211,\n\t\t\t\t3105A228,",
+              "3105A211,\n\t\t\t\t3105A228,\n\t\t\t\t3105S201,",
+              1
+          )
+          project = project.replace(
+              "3105A200, 3105A201, 3105A203,",
+              "3105A200, 3105A201, 3105S200, 3105A203,",
+              1
+          )
+          project_path.write_text(project)
+
+          html = (app_root / "sasuke_dashboard.html").read_text()
+          if "DEMO" in html or "sk_exp" in html:
+              raise SystemExit("Dashboard still contains a demo action or fixed local key timer.")
+          if "data-native-action=\"openFiles\"" not in html or "data-native-action=\"openPatches\"" not in html:
+              raise SystemExit("Dashboard is missing native file or patch actions.")
+          swift = (app_root / "SasukeDashboardView.swift").read_text()
+          if "struct ContentView: View" not in swift or "TBLWorkerLoginPage" not in swift:
+              raise SystemExit("New dashboard root or legacy Worker login gate is missing.")
+          print("Integrated dashboard HTML, Worker key page gate, and native 3105 screen bridge.")
           PY
 
       - name: Inspect app entry points for key-auth integration
