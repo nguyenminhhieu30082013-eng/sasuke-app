@@ -511,7 +511,7 @@ function toggleSetting(sw){
   vib();
 }
 function activateControl(el){
-  if(el.matches('[data-native-action]')){invokeNative(el.dataset.nativeAction);return;}
+  if(el.matches('[data-native-action]')){invokeNative(el.dataset.nativeAction,el.dataset.patchName?{name:el.dataset.patchName}:{});return;}
   if(el.matches('.nv')){go(el.dataset.pg);return;}
   if(el.matches('.tab')){selectSmallTab(el.dataset.i);return;}
   if(el.matches('[data-go]')){go(el.dataset.go);return;}
@@ -539,10 +539,10 @@ document.addEventListener('keydown',event=>{
 },true);
 
 /* Kết nối các thao tác thật của SASUKE SBX qua cầu nối native. */
-function invokeNative(action){
+function invokeNative(action,extra={}){
   const bridge=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.sasukeBridge;
   if(!bridge){toast('Hãy mở chức năng này trong ứng dụng SASUKE.');return;}
-  bridge.postMessage({action});
+  bridge.postMessage(Object.assign({action},extra||{}));
 }
 
 
@@ -554,7 +554,7 @@ function renderPatchList(items){
  const patches=Array.isArray(items)?items.filter(x=>x&&typeof x.name==='string'&&x.name.toLowerCase().endsWith('.3105')):[];
  if(count)count.textContent=String(patches.length);
  if(!patches.length){list.innerHTML='<div class="glass patch-empty"><div class="patch-empty-icon">◈</div><h3>CHƯA CÓ GÓI PATCH</h3><p>Thêm file .3105 trong Kho patch SASUKE rồi build và cài IPA mới để đồng bộ vào source.</p></div>';return;}
- list.innerHTML=patches.map(p=>'<article class="patch-card"><div class="patch-file-icon">◈</div><div class="patch-info"><h3>'+escapePatchText(p.displayName||p.name.replace(/\.3105$/i,''))+'</h3><p>'+escapePatchText(p.name)+'</p><div class="patch-meta"><span class="patch-dot"></span>ĐÃ CÓ TRONG THƯ VIỆN 3105</div></div><button class="patch-apply" type="button" data-native-action="openPatchCenter">ÁP DỤNG</button></article>').join('');
+ list.innerHTML=patches.map(p=>'<article class="patch-card"><div class="patch-file-icon">◈</div><div class="patch-info"><h3>'+escapePatchText(p.displayName||p.name.replace(/\.3105$/i,''))+'</h3><p>'+escapePatchText(p.name)+'</p><div class="patch-meta"><span class="patch-dot"></span>ĐÃ CÓ TRONG THƯ VIỆN 3105</div></div><button class="patch-apply" type="button" data-native-action="applyPatch" data-patch-name="'+escapePatchText(p.name)+'">ÁP DỤNG</button></article>').join('');
 }
 function refreshPatchList(){invokeNative('refreshPatches');toast('Đang đồng bộ danh sách patch...');}
 
@@ -585,6 +585,7 @@ window.sasukeUpdateNativeState=function(data){
     keyUnlimited=!!data.unlimited;
   }
   if(Array.isArray(data.patches))renderPatchList(data.patches);
+  if(typeof data.patchStatus==='string'&&data.patchStatus&&data.patchStatus!==window.__sasukeLastPatchStatus){window.__sasukeLastPatchStatus=data.patchStatus;toast(data.patchStatus);}
   const user=$('#account-user');if(user&&data.user)user.textContent=data.user;
   const status=$('#sbx-status');if(status&&data.sandboxStatus)status.textContent=data.sandboxStatus;
   const ios=$('#ios-version');if(ios&&data.iosVersion)ios.textContent='iOS '+data.iosVersion;
