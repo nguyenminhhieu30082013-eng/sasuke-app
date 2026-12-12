@@ -4,7 +4,7 @@ import sys
 root = Path(sys.argv[1])
 html_path = root / "sasuke_dashboard.html"
 swift_path = root / "SasukeDashboardView.swift"
-html = html_path.read_text()
+html = html_path.read_text()\nimport base64\nffvn_icon_path = Path.cwd() / "FFVN.jpg"\nif not ffvn_icon_path.is_file():\n    raise SystemExit("FFVN.jpg is missing from the repository root.")\nffvn_icon_data = "data:image/jpeg;base64," + base64.b64encode(ffvn_icon_path.read_bytes()).decode("ascii")
 swift = swift_path.read_text()
 
 # Move the existing patch workspace from the generic home page to FFVN.
@@ -30,7 +30,7 @@ if 'data-native-action="restorePatches"' not in patch_ui:
         raise SystemExit("Patch import button insertion point was not found.")
     patch_ui = patch_ui.replace(import_button, restore_button, 1)
 
-html = html[:start] + html[end:]
+html = html[:start] + patch_ui + "\n" + html[end:]
 ffvn = '<div class="page" id="pg-ffvn">'
 ffvn_end = html.index(
     '      <button class="patch-import-action" type="button" data-native-action="openFreeFire"',
@@ -38,7 +38,7 @@ ffvn_end = html.index(
 )
 heading = '''      <div class="patch-head"><p class="patch-kicker">SASUKE · FFVN</p><h2 class="ptitle">QUẢN LÝ PATCH</h2><p class="patch-subtitle">Áp dụng và khôi phục patch bằng bộ xử lý gốc của source 3105.</p></div>
 '''
-html = html[:ffvn_end] + heading + patch_ui + '\n' + html[ffvn_end:]
+# Patch workspace remains on the home page; FFVN is reserved for file management.
 
 css_anchor = '.patch-import-action b{display:block;font-size:11px;letter-spacing:.5px}.patch-import-action small{display:block;margin-top:4px;color:#f0ddff;font-size:9px;line-height:1.4}.patch-import-arrow{margin-left:auto;font-size:25px}'
 css_restore = css_anchor + '''
@@ -149,13 +149,13 @@ ffvn_only_files = """
           <p>QUẢN LÝ TỆP</p>
         </div>
         <button class="ffvn-files-entry" type="button" data-native-action="openFiles">
-          <span class="ffvn-files-entry-icon">▤</span>
+          <span class="ffvn-files-entry-icon"><img alt="FFVN" src=""+ ffvn_icon_data +" /></span>
           <span class="ffvn-files-entry-copy"><b>com.garena.ffvn</b><small>Mở trình quản lý tệp Free Fire VN</small></span>
           <span class="ffvn-files-entry-arrow">›</span>
         </button>
       </section>
 """
-html = html[:ffvn_body_start] + heading + patch_ui + "\n" + ffvn_only_files + html[next_page:]
+html = html[:ffvn_body_start] + ffvn_only_files + html[next_page:]
 
 # Refine the app/admin typography and alignment without changing navigation or native actions.
 brand_admin_css = """
@@ -166,7 +166,7 @@ brand_admin_css = """
 .ffvn-files-heading h2{margin:0;color:#fff;font-size:clamp(21px,6vw,27px);font-weight:900;letter-spacing:.35px;line-height:1.12;overflow-wrap:anywhere}
 .ffvn-files-heading p{margin:7px 0 0;color:#cbb5e7;font-size:10px;font-weight:800;letter-spacing:1.7px}
 .ffvn-files-entry{width:100%;min-height:72px;display:flex;align-items:center;gap:13px;padding:14px;border:1px solid #a855f777;border-radius:18px;background:linear-gradient(115deg,#32134d,#170c2b 75%);color:#fff;text-align:left;box-shadow:0 8px 24px #08030f55,inset 0 0 18px #a855f71c}
-.ffvn-files-entry-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:13px;background:#a855f72b;color:#e9d5ff;font-size:22px}
+.ffvn-files-entry-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:13px;background:#a855f72b;color:#e9d5ff;font-size:22px}.ffvn-files-entry-icon img{width:40px;height:40px;object-fit:cover;border-radius:12px;display:block}
 .ffvn-files-entry-copy{min-width:0;display:flex;flex-direction:column;gap:5px}
 .ffvn-files-entry-copy b{font-size:12px;font-weight:850;letter-spacing:.2px;overflow-wrap:anywhere}
 .ffvn-files-entry-copy small{font-size:10px;line-height:1.35;color:#d8c5eb}
