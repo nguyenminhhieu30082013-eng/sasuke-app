@@ -133,7 +133,7 @@ struct ContentView: View {
         .sheet(isPresented: $showingNativeTools) {
             VStack(spacing: 0) {
                 HStack {
-                    Text(nativeSection.rawValue == AppSection.files.rawValue ? "TRÌNH QUẢN LÝ TỆP" : "KHO PATCH 3105")
+                    Text(nativeSection.rawValue == AppSection.files.rawValue ? "TRÌNH QUẢN LÝ TỆP" : "KHO PATCH SASUKE")
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                         .tracking(1.2)
                     Spacer()
