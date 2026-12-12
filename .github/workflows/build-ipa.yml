@@ -7,6 +7,7 @@ on:
     paths:
       - 'SASUKE-source-fixed.zip'
       - 'sasuke.PNG'
+      - 'FFVN.jpg'
       - 'Patches/**'
       - 'scripts/prepare_ffvn_dashboard.py'
       - '.github/workflows/build-ipa.yml'
