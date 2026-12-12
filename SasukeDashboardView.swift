@@ -248,6 +248,8 @@ struct ContentView: View {
 
     private func handleNativeAction(_ action: String) {
         switch action {
+        case "switchHaptic":
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
         case "openFiles", "openFreeFire":
             nativeSection = .files
             showingNativeTools = true
@@ -464,7 +466,7 @@ private struct SasukeDashboardWebView: UIViewRepresentable {
             guard message.name == "sasukeBridge", message.frameInfo.isMainFrame,
                   let payload = message.body as? [String: Any],
                   let action = payload["action"] as? String else { return }
-            let allowed = ["openFiles", "openFreeFire", "openPatches", "openPatchCenter", "openSettings", "openLogs", "retrySandbox", "refreshSandbox", "openZalo"]
+            let allowed = ["switchHaptic", "openFiles", "openFreeFire", "openPatches", "openPatchCenter", "openSettings", "openLogs", "retrySandbox", "refreshSandbox", "openZalo"]
             guard allowed.contains(action) else { return }
             DispatchQueue.main.async { self.onAction(action) }
         }
