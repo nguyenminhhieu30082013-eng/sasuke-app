@@ -87,6 +87,21 @@ jobs:
           print(f"Applied SwiftUI Section builder syntax in {path}; original ZIP remains unchanged.")
           PY
 
+      - name: Inspect app entry points for key-auth integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$(find extracted -name App.swift -print -quit | xargs dirname)"
+          echo "APP_ROOT=$ROOT"
+          for FILE in "$ROOT/App.swift" "$ROOT/ContentView.swift" "$ROOT/views/SettingsView.swift"; do
+            if [ -f "$FILE" ]; then
+              echo "===== $FILE ====="
+              sed -n '1,260p' "$FILE"
+            fi
+          done
+          echo "===== PROJECT SOURCES / BUILD SETTINGS ====="
+          grep -nE 'ContentView.swift|App.swift|SWIFT_VERSION|IPHONEOS_DEPLOYMENT_TARGET|INFOPLIST' "$(find extracted -name project.pbxproj -print -quit)" | head -100
+
       - name: Locate or generate Xcode project
         id: locate
         shell: bash
