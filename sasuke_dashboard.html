@@ -554,7 +554,7 @@ function renderPatchList(items){
  const patches=Array.isArray(items)?items.filter(x=>x&&typeof x.name==='string'&&x.name.toLowerCase().endsWith('.3105')):[];
  if(count)count.textContent=String(patches.length);
  if(!patches.length){list.innerHTML='<div class="glass patch-empty"><div class="patch-empty-icon">◈</div><h3>CHƯA CÓ GÓI PATCH</h3><p>Thêm file .3105 trong Kho patch SASUKE rồi build và cài IPA mới để đồng bộ vào source.</p></div>';return;}
- list.innerHTML=patches.map(p=>'<article class="patch-card"><div class="patch-file-icon">◈</div><div class="patch-info"><h3>'+escapePatchText(p.displayName||p.name.replace(/\.3105$/i,''))+'</h3><p>'+escapePatchText(p.name)+'</p><div class="patch-meta"><span class="patch-dot"></span>ĐÃ CÓ TRONG THƯ VIỆN 3105</div></div><button class="patch-apply" type="button" data-native-action="applyPatch" data-patch-name="'+escapePatchText(p.name)+'">ÁP DỤNG</button></article>').join('');
+ list.innerHTML=patches.map(p=>'<article class="patch-card"><div class="patch-file-icon">◈</div><div class="patch-info"><h3>'+escapePatchText(p.displayName||p.name.replace(/\.3105$/i,''))+'</h3><p>'+escapePatchText(p.name)+'</p><div class="patch-meta"><span class="patch-dot"></span>ĐÃ CÓ TRONG THƯ VIỆN 3105</div></div><button class="patch-apply" type="button" data-native-action="openPatchCenter">ÁP DỤNG</button></article>').join('');
 }
 function refreshPatchList(){invokeNative('refreshPatches');toast('Đang đồng bộ danh sách patch...');}
 
