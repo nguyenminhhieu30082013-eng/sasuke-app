@@ -765,9 +765,8 @@ except SystemExit as key_patch_error:
 # Requested welcome/key-time/animation refinement (idempotent).
 html = html_path.read_text()
 
-# Remove the complete KEY TIME display from the app header. Keep key
-# authentication/session validation intact; only the visible countdown card is removed.
-import re
+# Replace the KEY TIME countdown card with a clear authenticated-success status.
+# Authentication itself remains unchanged; this only changes the visible dashboard.
 key_label = re.search(r'KEY\\s*(?:&nbsp;|\\s|·)*TIME', html, flags=re.I)
 if key_label:
     div_tokens = list(re.finditer(r'</?div\\b[^>]*>', html[:key_label.start()], flags=re.I))
@@ -778,8 +777,6 @@ if key_label:
                 div_stack.pop()
         elif not token.group(0).endswith('/>'):
             div_stack.append(token.start())
-    # The innermost div is normally the label itself; its parent is the
-    # complete KEY TIME card. Fall back to the innermost div if necessary.
     card_start = div_stack[-2] if len(div_stack) >= 2 else (div_stack[-1] if div_stack else -1)
     if card_start < 0:
         raise SystemExit("Could not locate the KEY TIME card wrapper.")
@@ -796,9 +793,28 @@ if key_label:
             depth += 1
     if card_end is None:
         raise SystemExit("Could not find the end of the KEY TIME card.")
-    html = html[:card_start] + html[card_end:]
-elif re.search(r'KEY\\s*(?:&nbsp;|\\s|·)*TIME', html, flags=re.I):
-    raise SystemExit("KEY TIME label could not be removed safely.")
+    success_card = """<div class="sasuke-key-success" role="status" aria-label="Key Xác Thực Thành Công">
+      <span class="sasuke-key-success-check" aria-hidden="true">✓</span>
+      <span class="sasuke-key-success-text">Key Xác Thực Thành Công</span>
+    </div>"""
+    html = html[:card_start] + success_card + html[card_end:]
+elif "sasuke-key-success" not in html:
+    raise SystemExit("KEY TIME label was not found; refusing to leave the old countdown UI in place.")
+
+if 'id="sasuke-key-success-animation"' not in html:
+    key_success_css = r'''
+<style id="sasuke-key-success-animation">
+@keyframes sasukeKeySuccessEnter{0%{opacity:0;transform:translateY(9px) scale(.92);filter:blur(3px)}65%{opacity:1;transform:translateY(-2px) scale(1.035);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes sasukeKeyCheckPop{0%{opacity:0;transform:scale(.35) rotate(-35deg)}65%{opacity:1;transform:scale(1.22) rotate(8deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes sasukeKeyGreenGlow{0%,100%{box-shadow:0 0 12px #22c55e22, inset 0 0 12px #22c55e0a}50%{box-shadow:0 0 24px #22c55e55, inset 0 0 18px #22c55e18}}
+@keyframes sasukeKeyTextGlow{0%,100%{text-shadow:0 0 7px #4ade8033}50%{text-shadow:0 0 13px #4ade80aa,0 0 22px #16a34a66}}
+.sasuke-key-success{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:12px 16px;border:1px solid #22c55e66;border-radius:15px;background:linear-gradient(110deg,#052e1b99,#064e3b55,#052e1b99);animation:sasukeKeySuccessEnter .7s cubic-bezier(.2,.8,.2,1) both,sasukeKeyGreenGlow 3s ease-in-out .7s infinite}
+.sasuke-key-success-check{display:inline-grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:50%;color:#052e16;background:linear-gradient(145deg,#86efac,#22c55e);font-size:17px;font-weight:1000;box-shadow:0 0 14px #22c55e88;animation:sasukeKeyCheckPop .62s cubic-bezier(.2,.8,.2,1) both,sasukeKeyGreenGlow 2.4s ease-in-out .7s infinite}
+.sasuke-key-success-text{color:#bbf7d0;font-weight:850;letter-spacing:.25px;animation:sasukeKeyTextGlow 2.8s ease-in-out .7s infinite}
+@media(prefers-reduced-motion:reduce){.sasuke-key-success,.sasuke-key-success-check,.sasuke-key-success-text{animation:none!important}}
+</style>
+'''
+    html = html.replace("</head>", key_success_css + "\\n</head>", 1)
 
 if "id=\"sasuke-welcome-motion-refinement\"" not in html:
     import re
