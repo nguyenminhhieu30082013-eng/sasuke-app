@@ -9,6 +9,9 @@ private enum SASUKENativeSessionVault {
     private static let expiryKey = "sasuke.native.key-expires-at"
     private static let unlimitedKey = "sasuke.native.key-unlimited"
     private static let userKey = "sasuke.native.key-user"
+    private static let durationMsKey = "sasuke.native.key-duration-ms"
+    private static let durationValueKey = "sasuke.native.key-duration-value"
+    private static let durationUnitKey = "sasuke.native.key-duration-unit"
 
     static func save(token: String) {
         guard let data = token.data(using: .utf8) else { return }
@@ -48,6 +51,9 @@ private enum SASUKENativeSessionVault {
         UserDefaults.standard.removeObject(forKey: expiryKey)
         UserDefaults.standard.removeObject(forKey: unlimitedKey)
         UserDefaults.standard.removeObject(forKey: userKey)
+        UserDefaults.standard.removeObject(forKey: durationMsKey)
+        UserDefaults.standard.removeObject(forKey: durationValueKey)
+        UserDefaults.standard.removeObject(forKey: durationUnitKey)
     }
 
     static func saveMetadata(_ payload: [String: Any]) {
@@ -60,6 +66,15 @@ private enum SASUKENativeSessionVault {
         if let user = payload["user"] as? String {
             UserDefaults.standard.set(user, forKey: userKey)
         }
+        if let durationMs = payload["durationMs"] as? NSNumber {
+            UserDefaults.standard.set(durationMs.doubleValue, forKey: durationMsKey)
+        }
+        if let duration = payload["duration"] as? NSNumber {
+            UserDefaults.standard.set(duration.intValue, forKey: durationValueKey)
+        }
+        if let unit = payload["durationUnit"] as? String {
+            UserDefaults.standard.set(unit, forKey: durationUnitKey)
+        }
     }
 
     static func metadata() -> [String: Any] {
@@ -68,7 +83,10 @@ private enum SASUKENativeSessionVault {
         return [
             "keyExpiresAt": expiry as Any? ?? NSNull(),
             "unlimited": defaults.bool(forKey: unlimitedKey),
-            "user": defaults.string(forKey: userKey) ?? "𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽"
+            "user": defaults.string(forKey: userKey) ?? "𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽",
+            "durationMs": defaults.object(forKey: durationMsKey) ?? NSNull(),
+            "duration": defaults.object(forKey: durationValueKey) ?? NSNull(),
+            "durationUnit": defaults.string(forKey: durationUnitKey) ?? "days"
         ]
     }
 }
@@ -222,6 +240,10 @@ struct ContentView: View {
         }
         keyUnlimited = payload["unlimited"] as? Bool ?? (keyExpiresAt == nil)
         if let user = payload["user"] as? String, !user.isEmpty { keyUser = user }
+        // Duration is server-defined; the absolute expiry timestamp remains authoritative.
+        if payload["durationMs"] is NSNumber || payload["durationUnit"] is String {
+            SASUKENativeSessionVault.saveMetadata(payload)
+        }
     }
 
     private func handleNativeAction(_ action: String) {
@@ -301,6 +323,9 @@ private struct TBLWorkerLoginPage: UIViewRepresentable {
                 unlimited: !!data.unlimited,
                 activatedAt: data.activatedAt || null,
                 durationDays: data.durationDays || 0,
+                durationMs: data.durationMs === undefined ? null : data.durationMs,
+                duration: data.duration === undefined ? null : data.duration,
+                durationUnit: data.durationUnit || 'days',
                 user: data.user || null
               });
             }
