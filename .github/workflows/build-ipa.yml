@@ -263,6 +263,64 @@ jobs:
           print("Updated visible branding resources: " + (", ".join(changed) if changed else "none found"))
           PY
 
+      - name: Replace all iOS app icons with sasuke.PNG
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE="sasuke.PNG"
+          test -s "$SOURCE"
+          PROJECT_FILE="$(find extracted -path '*/ThreeOneOSFive.xcodeproj/project.pbxproj' -print -quit)"
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "::error::Xcode project not found while replacing app icons."
+            exit 1
+          fi
+          APP_ROOT="$(dirname "$(dirname "$PROJECT_FILE")")/ThreeOneOSFive"
+          mapfile -t ICON_SETS < <(find "$APP_ROOT" -type d -name '*.appiconset' -print)
+          if [ "${#ICON_SETS[@]}" -eq 0 ]; then
+            echo "::error::No .appiconset found in the app source; refusing to produce an IPA with an unchanged icon."
+            exit 1
+          fi
+
+          WIDTH="$(sips -g pixelWidth "$SOURCE" | awk '/pixelWidth/ {print $2}')"
+          HEIGHT="$(sips -g pixelHeight "$SOURCE" | awk '/pixelHeight/ {print $2}')"
+          SIDE="$WIDTH"
+          if [ "$HEIGHT" -lt "$SIDE" ]; then SIDE="$HEIGHT"; fi
+          TEMP="$(mktemp -d)"
+          sips -c "$SIDE" "$SIDE" "$SOURCE" --out "$TEMP/square.png" >/dev/null
+
+          export TEMP
+          for ICON_SET in "${ICON_SETS[@]}"; do
+            python3 - "$ICON_SET" <<'PY'
+          import json, os, pathlib, subprocess, sys
+          root = pathlib.Path(sys.argv[1])
+          temp = pathlib.Path(os.environ["TEMP"])
+          specs = [
+              ("iphone","20","2",40), ("iphone","20","3",60),
+              ("iphone","29","2",58), ("iphone","29","3",87),
+              ("iphone","40","2",80), ("iphone","40","3",120),
+              ("iphone","60","2",120), ("iphone","60","3",180),
+              ("ipad","20","1",20), ("ipad","20","2",40),
+              ("ipad","29","1",29), ("ipad","29","2",58),
+              ("ipad","40","1",40), ("ipad","40","2",80),
+              ("ipad","76","1",76), ("ipad","76","2",152),
+              ("ipad","83.5","2",167),
+              ("ios-marketing","1024","1",1024),
+          ]
+          images = []
+          for idiom, size, scale, pixels in specs:
+              filename = f"sasuke-{idiom}-{size.replace('.', '_')}@{scale}x.png"
+              subprocess.run(["sips","-z",str(pixels),str(pixels),str(temp/"square.png"),"--out",str(root/filename)],check=True,stdout=subprocess.DEVNULL)
+              entry = {"filename":filename,"idiom":idiom,"scale":scale}
+              if idiom == "ios-marketing":
+                  entry["size"] = "1024x1024"
+              else:
+                  entry["size"] = size + "x" + size
+              images.append(entry)
+          (root/"Contents.json").write_text(json.dumps({"images":images,"info":{"author":"xcode","version":1}},indent=2)+"\\n")
+          print(f"Replaced {len(images)} icon sizes in {root}")
+          PY
+          done
+          echo "All app icon sets now use sasuke.PNG."
       - name: Inspect app entry points for key-auth integration
         shell: bash
         run: |
