@@ -1,5 +1,5 @@
 name: Build SASUKE IPA
-# Rebuild after wiring background patch apply from dashboard
+# Rebuild after dashboard, key-time and profile UI refinements.
 
 on:
   push:
