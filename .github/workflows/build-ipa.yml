@@ -80,10 +80,11 @@ jobs:
           if close_brace is None:
               raise SystemExit("Could not find matching closing brace for sandbox Section")
 
-          new_open = 'Section(header: Text(language.text("sandbox.title")), footer: EmptyView(), content: {'
-          source = source[:start] + new_open + source[open_brace + 1:close_brace] + "})" + source[close_brace + 1:]
+          body = source[open_brace + 1:close_brace]
+          header = ' header: { Text(language.text("sandbox.title")) }'
+          source = source[:start] + "Section {" + body + "}" + header + source[close_brace + 1:]
           path.write_text(source)
-          print(f"Applied explicit header/footer/content Section initializer in {path}; original ZIP remains unchanged.")
+          print(f"Applied SwiftUI Section builder syntax in {path}; original ZIP remains unchanged.")
           PY
 
       - name: Locate or generate Xcode project
