@@ -106,3 +106,27 @@ if '"restorePatches"' not in swift[allowed_start:allowed_end]:
 
 swift_path.write_text(swift)
 print("FFVN patch workspace moved; native restore-all uses DevicePatchService receipts.")
+
+# Allow importing multiple .3105 packages in one native document-picker session.
+patch_view = root / "views" / "PatchProjectsView.swift"
+if not patch_view.exists():
+    raise SystemExit(f"PatchProjectsView.swift not found: {patch_view}")
+patch_source = patch_view.read_text()
+old_picker = "allowsMultipleSelection: false,"
+if patch_source.count(old_picker) != 1:
+    raise SystemExit(f"Expected one patch picker selection flag, found {patch_source.count(old_picker)}")
+patch_source = patch_source.replace(old_picker, "allowsMultipleSelection: true,", 1)
+old_callback = """if case .success(let urls) = result, let url = urls.first {
+                            store.importPackage(at: url)
+                        }"""
+new_callback = """if case .success(let urls) = result {
+                            for url in urls {
+                                store.importPackage(at: url)
+                            }
+                        }"""
+if patch_source.count(old_callback) != 1:
+    raise SystemExit(f"Expected one single-file patch import callback, found {patch_source.count(old_callback)}")
+patch_source = patch_source.replace(old_callback, new_callback, 1)
+patch_view.write_text(patch_source)
+print("Enabled multi-select .3105 import and imports every selected URL through the original PatchProjectStore.")
+
