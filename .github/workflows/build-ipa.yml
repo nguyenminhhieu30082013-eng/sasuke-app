@@ -7,6 +7,7 @@ on:
       - 'Source-3105-app.zip'
       - 'SasukeDashboardView.swift'
       - 'sasuke_dashboard.html'
+      - 'Patches/**'
       - '.github/workflows/build-ipa.yml'
   workflow_dispatch:
 
