@@ -36,6 +36,25 @@ jobs:
           mkdir -p extracted
           unzip -q "$ARCHIVE" -d extracted
 
+      - name: Apply targeted SwiftUI compatibility fix
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          candidates = list(Path("extracted").glob("**/views/SettingsView.swift"))
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected one SettingsView.swift, found {len(candidates)}")
+          path = candidates[0]
+          source = path.read_text()
+          old = 'Section(language.text("sandbox.title")) {'
+          new = 'Section(header: Text(language.text("sandbox.title"))) {'
+          if source.count(old) != 1:
+              raise SystemExit(f"Expected one sandbox Section initializer in {path}, found {source.count(old)}")
+          path.write_text(source.replace(old, new))
+          print(f"Applied targeted Section header initializer fix in {path}; original ZIP remains unchanged.")
+          PY
+
       - name: Locate or generate Xcode project
         id: locate
         shell: bash
