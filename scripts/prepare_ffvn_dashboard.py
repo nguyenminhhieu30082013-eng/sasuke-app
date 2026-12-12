@@ -822,3 +822,53 @@ button:focus-visible,.nv:focus-visible{outline:2px solid #d8b4fe;outline-offset:
     )
     html_path.write_text(html)
     print("Removed obsolete SOURCE 3105 promo, replaced success message with welcome-back, removed redundant Sharingan status emblem, and added dashboard motion.")
+
+
+// Full animated treatment for the Profile tab (idempotent).
+html = html_path.read_text()
+if 'id="sasuke-profile-full-motion"' not in html:
+    profile_motion = r"""
+<style id="sasuke-profile-full-motion">
+@keyframes profileAura{0%,100%{opacity:.48;transform:scale(.96)}50%{opacity:1;transform:scale(1.035)}}
+@keyframes profileRing{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes profileShimmer{0%{background-position:180% 0}100%{background-position:-180% 0}}
+@keyframes profileFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes profileReveal{0%{opacity:0;transform:translateY(16px) scale(.975);filter:blur(5px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes profilePulse{0%,100%{box-shadow:0 0 0 0 #a855f700,0 8px 26px #08030f55}50%{box-shadow:0 0 0 5px #a855f71b,0 8px 30px #a855f744}}
+@keyframes profileSuccess{0%{transform:scale(.72);opacity:0}65%{transform:scale(1.14);opacity:1}100%{transform:scale(1)}}
+.sasuke-profile-head,.sasuke-profile-list{position:relative;isolation:isolate;overflow:hidden}
+.sasuke-profile-head{animation:profileReveal .72s cubic-bezier(.18,.78,.2,1) both,profilePulse 4.8s ease-in-out 1s infinite}
+.sasuke-profile-head:before{content:"";position:absolute;inset:-55%;z-index:-1;pointer-events:none;background:conic-gradient(from 0deg,transparent 0 24%,#a855f72b 32%,#e9d5ff18 38%,transparent 48% 72%,#7c3aed24 82%,transparent 92%);animation:profileRing 18s linear infinite}
+.sasuke-profile-head:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(112deg,transparent 20%,#ffffff0a 42%,#d8b4fe25 50%,#ffffff08 57%,transparent 76%);background-size:220% 100%;animation:profileShimmer 7s ease-in-out infinite}
+.sasuke-profile-head>div{position:relative;z-index:1;animation:profileFloat 5s ease-in-out 1s infinite}
+.sasuke-profile-head h2{background:linear-gradient(90deg,#fff,#e9d5ff,#fff);background-size:180% auto;background-clip:text;-webkit-background-clip:text;color:transparent;animation:profileShimmer 5.5s linear infinite}
+.profile-admin-name{display:inline-block;text-shadow:0 0 9px #c084fc88,0 0 22px #9333ea55}
+.profile-logout{position:relative;z-index:2;overflow:hidden;box-shadow:0 0 16px #9333ea44;transition:transform .22s ease,filter .22s ease,box-shadow .25s ease}
+.profile-logout:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 20%,#ffffff35 50%,transparent 80%);transform:translateX(-130%);transition:transform .55s ease}
+.profile-logout:active{transform:scale(.94);filter:brightness(1.22);box-shadow:0 0 24px #c084fc88}
+.profile-logout:active:before{transform:translateX(130%)}
+.sasuke-profile-list{animation:profileReveal .78s cubic-bezier(.18,.78,.2,1) .12s both;border:1px solid #a855f755;box-shadow:0 10px 30px #08030f55,inset 0 0 24px #a855f711}
+.sasuke-profile-list:before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(ellipse at 5% 0%,#a855f71c,transparent 48%),radial-gradient(ellipse at 100% 100%,#7c3aed16,transparent 45%)}
+.sasuke-profile-list .row{position:relative;z-index:1;min-height:58px;padding:12px 14px;border-bottom:1px solid #c084fc18;animation:profileReveal .55s ease both;transition:background .25s ease,transform .25s ease}
+.sasuke-profile-list .row:nth-child(1){animation-delay:.18s}
+.sasuke-profile-list .row:nth-child(2){animation-delay:.28s}
+.sasuke-profile-list .row:nth-child(3){animation-delay:.38s}
+.sasuke-profile-list .row:last-child{border-bottom:0}
+.sasuke-profile-list .row:active{background:#a855f71b;transform:translateX(2px)}
+.sasuke-profile-list .row>span{color:#f5eaff;font-weight:700}
+.sasuke-profile-list .row small{display:block;margin-top:4px;color:#c4b5d8;font-size:9px;line-height:1.4}
+.sasuke-profile-list .row>b,.compat-status{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;text-shadow:0 0 12px #c084fc55}
+.sasuke-profile-list .row>b:after,.compat-status:after{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#c084fc;box-shadow:0 0 9px #c084fc;animation:profileAura 2s ease-in-out infinite}
+.zalo-btn{width:36px;height:36px;display:grid;place-items:center;border:1px solid #c084fc66;border-radius:12px;background:linear-gradient(145deg,#6324a8,#25103e);box-shadow:0 0 14px #9333ea33;transition:transform .2s ease,box-shadow .25s ease}
+.zalo-btn svg{width:19px;height:19px;fill:none;stroke:#f3e8ff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.zalo-btn:active{transform:scale(.88) rotate(-5deg);box-shadow:0 0 22px #c084fc88}
+.page#pg-account.show .sasuke-profile-head:before{animation:profileRing 12s linear infinite,profileAura 3.5s ease-in-out infinite}
+.page#pg-account:not(.show) .sasuke-profile-head:before,.page#pg-account:not(.show) .sasuke-profile-head:after{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.sasuke-profile-head,.sasuke-profile-head:before,.sasuke-profile-head:after,.sasuke-profile-head>div,.sasuke-profile-head h2,.sasuke-profile-list,.sasuke-profile-list .row,.profile-logout:before,.zalo-btn,.sasuke-profile-list .row>b:after,.compat-status:after{animation:none!important;transition:none!important;transform:none!important}}
+</style>
+"""
+    if "</head>" not in html:
+        raise SystemExit("Profile animation injection failed: </head> not found.")
+    html = html.replace("</head>", profile_motion + "\n</head>", 1)
+    html_path.write_text(html)
+    print("Added full purple Sharingan-inspired animation to the SASUKE profile tab.")
