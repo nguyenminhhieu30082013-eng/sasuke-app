@@ -252,6 +252,8 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
 .native-action:focus-visible{outline:2px solid var(--p1);outline-offset:3px}
 .native-link{border:1px solid rgba(168,85,247,.55);border-radius:10px;padding:7px 12px;background:rgba(91,33,182,.28);color:#f4eaff;font-size:11px;font-weight:800;letter-spacing:1px}
 
+.zalo-btn{width:42px;height:38px;display:grid;place-items:center;border:1px solid rgba(168,85,247,.65);border-radius:11px;background:rgba(91,33,182,.32);color:#f3e8ff;box-shadow:0 0 12px rgba(168,85,247,.2)}.zalo-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
 /* ẨN GIAO DIỆN CÀI ĐẶT, GIỮ NGUYÊN LOGIC */
 #pg-settings,
 [data-go="settings"],
@@ -359,6 +361,8 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
         <div class="row"><span>Trạng thái phiên<small>Đã xác thực</small></span><span class="dot"></span></div>
         <div class="row"><span>Key còn lại<small>Thời hạn từ TBL-ADMIN</small></span><b id="kt2">Đang đồng bộ...</b></div>
         <div class="row"><span>Trạng thái Sandbox<small>Quyền truy cập container</small></span><b id="sbx-status">Đang kiểm tra...</b></div>
+        <div class="row"><span>Phiên bản iOS<small>Phiên bản hệ điều hành thiết bị</small></span><b id="ios-version">Đang đồng bộ...</b></div>
+        <div class="row"><span>Zalo Dev Mờ Tịnh<small>Liên hệ hỗ trợ</small></span><button class="zalo-btn" type="button" data-native-action="openZalo" aria-label="Mở Zalo Dev Mờ Tịnh" title="Mở Zalo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5h-5l-4.8 4v-4H6.5A2.5 2.5 0 0 1 4 13.5z"/><path d="M8 8.5h8M8 11.5h5"/></svg></button></div>
       </div>
       <div class="glass list mt">
         <button class="row" type="button" data-go="settings" style="width:100%;background:none;color:inherit;text-align:left"><span>Cài đặt SASUKE<small>Tùy chỉnh hiệu ứng và ứng dụng</small></span><b>›</b></button>
@@ -482,6 +486,7 @@ window.sasukeUpdateNativeState=function(data){
   }
   const user=$('#account-user');if(user&&data.user)user.textContent=data.user;
   const status=$('#sbx-status');if(status&&data.sandboxStatus)status.textContent=data.sandboxStatus;
+  const ios=$('#ios-version');if(ios&&data.iosVersion)ios.textContent='iOS '+data.iosVersion;
   tick();
 };
 setInterval(tick,1000);tick();
