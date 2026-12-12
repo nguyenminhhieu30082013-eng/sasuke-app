@@ -449,3 +449,5 @@ jobs:
           path: ${{ steps.build.outputs.ipa }}
           if-no-files-found: error
           retention-days: 7
+
+# Manual rebuild trigger requested on 2026-12-12.
