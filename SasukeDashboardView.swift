@@ -289,6 +289,8 @@ struct ContentView: View {
         case "openFiles", "openFreeFire":
             nativeSection = .files
             showingNativeTools = true
+        case "refreshPatches":
+            installBundledPatches()
         case "openPatches", "openPatchCenter":
             nativeSection = .installed
             installBundledPatches()
@@ -438,6 +440,21 @@ private struct SasukeDashboardWebView: UIViewRepresentable {
     let sandboxStatus: String
     let onAction: (String) -> Void
 
+    private static func availablePatchFiles() -> [String] {
+        let fm = FileManager.default
+        var names = Set<String>()
+        if let support = try? fm.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true) {
+            let folder = support.appendingPathComponent("PatchProjects", isDirectory: true)
+            let files = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])) ?? []
+            names.formUnion(files.filter { $0.pathExtension.lowercased() == "3105" }.map { $0.lastPathComponent })
+        }
+        if let bundle = Bundle.main.resourceURL?.appendingPathComponent("SASUKE-Patches", isDirectory: true) {
+            let files = (try? fm.contentsOfDirectory(at: bundle, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])) ?? []
+            names.formUnion(files.filter { $0.pathExtension.lowercased() == "3105" }.map { $0.lastPathComponent })
+        }
+        return names.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
     func makeCoordinator() -> Coordinator { Coordinator(onAction: onAction) }
 
     func makeUIView(context: Context) -> WKWebView {
@@ -472,7 +489,8 @@ private struct SasukeDashboardWebView: UIViewRepresentable {
             "user": keyUser,
             "unlimited": keyUnlimited,
             "sandboxStatus": sandboxStatus,
-            "iosVersion": UIDevice.current.systemVersion
+            "iosVersion": UIDevice.current.systemVersion,
+            "patches": Self.availablePatchFiles().map { ["name": $0, "displayName": URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent] }
         ]
         if let keyExpiresAt {
             payload["keyExpiresAt"] = NSNumber(value: keyExpiresAt)
@@ -509,7 +527,7 @@ private struct SasukeDashboardWebView: UIViewRepresentable {
             guard message.name == "sasukeBridge", message.frameInfo.isMainFrame,
                   let payload = message.body as? [String: Any],
                   let action = payload["action"] as? String else { return }
-            let allowed = ["switchHaptic", "openFiles", "openFreeFire", "openPatches", "openPatchCenter", "openSettings", "openLogs", "retrySandbox", "refreshSandbox", "openZalo"]
+            let allowed = ["switchHaptic", "openFiles", "openFreeFire", "openPatches", "openPatchCenter", "refreshPatches", "openSettings", "openLogs", "retrySandbox", "refreshSandbox", "openZalo"]
             guard allowed.contains(action) else { return }
             DispatchQueue.main.async { self.onAction(action) }
         }
