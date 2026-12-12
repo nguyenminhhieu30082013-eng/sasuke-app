@@ -509,6 +509,113 @@ html_path.write_text(html)
 swift_path.write_text(swift)
 print("Build #267 base restored; added independent patch ON/OFF actions and fixed the nested profile page.")
 
+# Final device-info and welcome-screen correction.
+# UIDevice.current.systemVersion is already sent by the native SwiftUI bridge;
+# consume that value in the profile rather than parsing a browser User-Agent.
+html = html_path.read_text()
+import re
+
+# Remove obsolete marketing/patch-application copy if it exists in this source.
+for obsolete in (
+    "SASUKE · SOURCE 3105",
+    "SASUKE • SOURCE 3105",
+    "ÁP DỤNG PATCH · FFVN",
+    "ÁP DỤNG PATCH • FFVN",
+    "Tạo, nhập, quản lý và áp dụng các gói patch bằng bộ xử lý gốc 3105.",
+):
+    html = html.replace(obsolete, "")
+
+# The header's animated eye and the extra success label/icon beside KEY TIME
+# are not part of the requested compact title/countdown layout.
+html = html.replace('<div class="eye sgslot"></div>', '')
+html = re.sub(r'<span class="key-status">[\s\S]*?</span>', '', html, count=1)
+html = re.sub(r'<svg style="color:\s*#[0-9a-fA-F]+">\s*<use href="#i-crown"\s*/>\s*</svg>', '', html, count=1)
+
+# Replace the old browser-derived iOS detector with the native state bridge.
+html = re.sub(
+    r'<script id="sasuke-profile-device-info">[\s\S]*?</script>',
+    '',
+    html,
+    count=1,
+    flags=re.I
+)
+native_state_marker = "window.sasukeUpdateNativeState=function(data){\n  data=data||{};"
+native_state_replacement = """window.sasukeUpdateNativeState=function(data){
+  data=data||{};
+  const profileIOS=$('#profile-ios-version');
+  if(profileIOS){
+    profileIOS.textContent=data.iosVersion ? 'iOS '+String(data.iosVersion) : 'Không đọc được phiên bản iOS';
+  }"""
+if native_state_marker not in html:
+    raise SystemExit("Native dashboard state function was not found; refusing to use a User-Agent fallback.")
+html = html.replace(native_state_marker, native_state_replacement, 1)
+
+# Add the exact requested welcome text at the top of Home while preserving
+# the three bundled patch cards and their existing ON/OFF controls.
+welcome = """      <section class="sasuke-welcome-panel">
+        <span class="sasuke-welcome-kicker">SASUKE</span>
+        <h2 class="sasuke-welcome-title">Chào mừng trở lại</h2>
+        <p class="sasuke-welcome-subtitle">Xác Thực Key Thành Công</p>
+      </section>
+"""
+home_marker = '<div class="page show" id="pg-home">'
+if home_marker not in html:
+    raise SystemExit("Home page anchor was not found.")
+if 'class="sasuke-welcome-panel"' not in html:
+    html = html.replace(home_marker, home_marker + "\n" + welcome, 1)
+
+final_ui_css = r'''
+<style id="sasuke-final-requested-ui">
+.sasuke-welcome-panel{
+  position:relative;overflow:hidden;margin:8px 0 18px;padding:19px 17px 18px;
+  border:1px solid rgba(192,132,252,.55);border-radius:22px;
+  background:linear-gradient(125deg,rgba(63,22,96,.94),rgba(20,8,39,.94) 72%);
+  box-shadow:inset 0 0 22px rgba(168,85,247,.13),0 8px 26px rgba(0,0,0,.24);
+  animation:sasukeWelcomeIn .72s cubic-bezier(.2,.7,.2,1) both,sasukeWelcomeGlow 4.2s ease-in-out infinite;
+}
+.sasuke-welcome-panel:after{
+  content:"";position:absolute;width:120px;height:120px;right:-42px;top:-58px;border-radius:50%;
+  background:rgba(168,85,247,.25);filter:blur(24px);pointer-events:none;
+}
+.sasuke-welcome-kicker{display:block;color:#d8b4fe;font-size:9px;font-weight:900;letter-spacing:3px;margin-bottom:8px}
+.sasuke-welcome-title{position:relative;z-index:1;margin:0;color:#fff;font-size:clamp(22px,6vw,28px);font-weight:850;line-height:1.18;letter-spacing:.1px;text-shadow:0 0 16px rgba(192,132,252,.35)}
+.sasuke-welcome-subtitle{position:relative;z-index:1;margin:7px 0 0;color:#d9c4f4;font-size:11px;font-weight:700;letter-spacing:.55px}
+@keyframes sasukeWelcomeGlow{0%,100%{box-shadow:inset 0 0 22px rgba(168,85,247,.13),0 8px 26px rgba(0,0,0,.24)}50%{box-shadow:inset 0 0 28px rgba(168,85,247,.24),0 8px 30px rgba(147,51,234,.18)}}
+@keyframes sasukeInterfacePulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.055)}}
+.app .hdr{animation:sasukePageEnter .55s ease both,sasukeInterfacePulse 5s ease-in-out infinite}
+.app .tabs{animation:sasukePageEnter .62s ease both}
+.app .page.show .item,.app .page.show .patch-card,.app .page.show .glass,.app .page.show .row,
+.app .page.show .ffvn-files-entry,.app .page.show .ffvn-patch-manager,.app .page.show .sasuke-profile-head{
+  animation:sasukePageEnter .5s ease both,sasukeSoftGlow 4.5s ease-in-out infinite;
+}
+.app .btn,.app .patch-toggle,.app .profile-logout,.app .patch-refresh{animation:sasukeSoftGlow 3.8s ease-in-out infinite}
+.app .nav{animation:sasukePageEnter .6s ease both}
+@media(prefers-reduced-motion:reduce){
+ .sasuke-welcome-panel,.app .hdr,.app .tabs,.app .page.show .item,.app .page.show .patch-card,
+ .app .page.show .glass,.app .page.show .row,.app .page.show .ffvn-files-entry,
+ .app .page.show .ffvn-patch-manager,.app .page.show .sasuke-profile-head,
+ .app .btn,.app .patch-toggle,.app .profile-logout,.app .patch-refresh,.app .nav{
+  animation:none!important;
+ }
+}
+</style>
+'''
+if 'id="sasuke-final-requested-ui"' not in html:
+    html = html.replace('</head>', final_ui_css + '\n</head>', 1)
+
+# Fail the build if the stale User-Agent detector or obsolete KEY TIME status
+# reappears, and ensure the native profile field is actually wired.
+if 'sasuke-profile-device-info' in html or 'navigator.userAgent' in html:
+    raise SystemExit("Stale User-Agent based iOS detector remains in dashboard.")
+if 'id="profile-ios-version"' not in html or "const profileIOS=$('#profile-ios-version')" not in html:
+    raise SystemExit("Native iOS version is not connected to the profile display.")
+if 'class="key-status"' in html:
+    raise SystemExit("Obsolete KEY TIME success caption remains in dashboard.")
+
+html_path.write_text(html)
+print("Applied requested welcome panel, removed obsolete KEY TIME status/eye, and wired profile iOS version to native UIDevice.systemVersion.")
+
+
 
 # Make the native KEY verification response the source of truth for KEY TIME.
 try:
