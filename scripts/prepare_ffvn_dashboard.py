@@ -639,7 +639,7 @@ content_view.write_text(key_source)
 print("KEY TIME now refreshes from /api/native/verify on login and saved-key restoration; supports Unix seconds, milliseconds, and ISO dates.")
 
 
-// Requested welcome/key-time/animation refinement (idempotent).
+# Requested welcome/key-time/animation refinement (idempotent).
 html = html_path.read_text()
 if "id=\"sasuke-welcome-motion-refinement\"" not in html:
     import re
@@ -692,7 +692,7 @@ button:focus-visible,.nv:focus-visible{outline:2px solid #d8b4fe;outline-offset:
 </style>
 '''
     if "</head>" in html:
-        html = html.replace("</head>", motion_css + "\\n</head>", 1)
+        html = html.replace("</head>", motion_css + "\n</head>", 1)
 
     # If the original login-success banner exists, style it as the new welcome title.
     html = re.sub(
