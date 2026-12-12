@@ -346,6 +346,40 @@ if '"logoutKey"' not in swift[allowed_start:allowed_end]:
     swift = swift[:allowed_end].rstrip() + "\n            " + swift[allowed_end:].lstrip()
     swift = swift.replace('"openZalo"]', '"openZalo", "logoutKey"]', 1)
 
+
+# Follow-up visual corrections requested after reviewing Build #267.
+html = html_path.read_text()
+html = re.sub(
+    r'\s*<div class="patch-kicker">SASUKE · SOURCE 3105</div>\s*'
+    r'<div class="patch-create-title"><span class="patch-create-symbol">＋</span>'
+    r'<div><h2>ÁP DỤNG PATCH · FFVN</h2><p>Tạo, nhập, quản lý và áp dụng các gói patch bằng bộ xử lý gốc 3105\.</p></div></div>',
+    '',
+    html,
+    count=1
+)
+icon_css = f"""
+<style id="sasuke-ffvn-patch-icons">
+.ffvn-patch-manager-icon,.patch-import-icon{{
+  width:40px;height:40px;flex:0 0 40px;display:block;
+  border-radius:12px;background-image:url("{ffvn_icon_data}");
+  background-size:cover;background-position:center;
+  font-size:0!important;color:transparent!important;
+  box-shadow:0 0 0 1px #d8b4fe55;
+}}
+.patch-restore-action .patch-import-icon{{width:40px;height:40px;flex:0 0 40px}}
+.ffvn-patch-manager{{gap:13px}}
+#pg-account .sasuke-profile-head,#pg-account .sasuke-profile-list{{display:block!important;visibility:visible!important;opacity:1!important;position:relative;z-index:1}}
+#pg-account .sasuke-profile-list .row{{display:flex!important;align-items:center;justify-content:space-between;min-height:54px;padding:12px 14px}}
+#pg-account .sasuke-profile-list .row>span{{display:flex;flex-direction:column;gap:4px;min-width:0}}
+#pg-account .sasuke-profile-list .row small{{display:block;color:#cbb5e7;font-size:10px;line-height:1.35}}
+#pg-account .sasuke-profile-list .row b{{flex:0 0 auto}}
+</style>
+"""
+if 'id="sasuke-ffvn-patch-icons"' not in html:
+    html=html.replace('</head>',icon_css+'\n</head>',1)
+html_path.write_text(html)
+print("Removed SOURCE 3105 intro banner; FFVN.jpg now identifies the patch manager and both patch action buttons; reinforced profile visibility/layout.")
+
 html_path.write_text(html)
 swift_path.write_text(swift)
 print("Applied final layout: home patch-only, FFVN/Tệp with .3105 manager, profile device details and native key logout.")
