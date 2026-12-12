@@ -141,7 +141,7 @@ ffvn_body_start = html.index(">", ffvn_start) + 1
 next_page = html.find('<div class="page', ffvn_body_start)
 if next_page < 0:
     raise SystemExit("Could not locate the page following FFVN.")
-ffvn_only_files = """
+ffvn_only_files = f"""
       <section class="ffvn-files-only">
         <div class="ffvn-files-heading">
           <span class="ffvn-files-kicker">SASUKE · FFVN</span>
