@@ -417,16 +417,13 @@ setInterval(()=>{if(Math.random()<.5)strike()},7000);
 
 /* chuyển trang (nav dưới) */
 function go(pg){
-  const targetPage=pg==='ffvn'?'home':pg;
   $('.nv').forEach(n=>n.classList.toggle('active',n.dataset.pg===pg));
-  $('.page').forEach(p=>p.classList.toggle('show',p.id==='pg-'+targetPage));
-  if(pg==='ffvn'){
-    $('#tabs').style.display='';
+  $('.page').forEach(p=>p.classList.toggle('show',p.id==='pg-'+pg));
+  $('#tabs').style.display=pg==='home'?'':'none';
+  if(pg==='home'){
     $('#tabs').dataset.i='0';
     $('.tab').forEach((t,i)=>t.classList.toggle('active',i===0));
     $('.fn[id^=f]').forEach((p,i)=>p.classList.toggle('show',i===0));
-  }else{
-    $('#tabs').style.display=targetPage==='home'?'':'none';
   }
   $('#scroll').scrollTo({top:0});vib(12);strike();
 }
