@@ -257,12 +257,15 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
 /* Giữ nguyên các trang Cài đặt/Trợ giúp và cả nội dung FIX BAN. */
 .bg,#fx,.flash{pointer-events:none!important}
 .app{position:relative;z-index:3;pointer-events:auto;isolation:isolate;touch-action:pan-y}
-.app button,.app [role="button"],.app [data-native-action],.app .nv,.app .tab,.app .feat{
+.app button,.app [role="button"],.app [data-native-action],.app .nv,.app .tab{
   pointer-events:auto!important;
   touch-action:manipulation;
   -webkit-user-select:none;
   -webkit-tap-highlight-color:transparent;
 }
+/* Thẻ AIM không nhận chạm toàn vùng: chỉ ô icon là vùng kích hoạt. */
+.app .feat{pointer-events:none!important}
+.app .feat .ico{pointer-events:auto!important;cursor:pointer;touch-action:manipulation}
 .nav{z-index:10}
 .scroll{-webkit-overflow-scrolling:touch}
 </style>
@@ -326,17 +329,17 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
       <div class="divider">◆ CHỨC NĂNG FF VN ◆</div>
       <div class="fn show" id="f0">
         <div class="glass item feat" data-feature="aim-co-ui" role="button" tabindex="0" aria-label="Công tắc giao diện AIM CỔ">
-          <div class="ico"><svg><use href="#i-head"/></svg></div>
+          <div class="ico" role="button" tabindex="0" aria-label="Bật hoặc tắt AIM CỔ"><svg><use href="#i-head"/></svg></div>
           <div class="tx"><h3>AIM CỔ</h3><p>Công tắc giao diện — chưa kết nối xử lý.</p></div>
           <button class="sw" type="button" tabindex="-1" aria-hidden="true"></button>
         </div>
         <div class="glass item feat" data-feature="aimlock-ui" role="button" tabindex="0" aria-label="Công tắc giao diện AIMLOCK">
-          <div class="ico"><svg><use href="#i-aim"/></svg></div>
+          <div class="ico" role="button" tabindex="0" aria-label="Bật hoặc tắt AIMLOCK"><svg><use href="#i-aim"/></svg></div>
           <div class="tx"><h3>AIMLOCK</h3><p>Công tắc giao diện — chưa kết nối xử lý.</p></div>
           <button class="sw" type="button" tabindex="-1" aria-hidden="true"></button>
         </div>
         <div class="glass item feat" data-feature="aimhead-ui" role="button" tabindex="0" aria-label="Công tắc giao diện AIMHEAD">
-          <div class="ico"><svg><use href="#i-head"/></svg></div>
+          <div class="ico" role="button" tabindex="0" aria-label="Bật hoặc tắt AIMHEAD"><svg><use href="#i-head"/></svg></div>
           <div class="tx"><h3>AIMHEAD</h3><p>Công tắc giao diện — chưa kết nối xử lý.</p></div>
           <button class="sw" type="button" tabindex="-1" aria-hidden="true"></button>
         </div>
@@ -488,10 +491,10 @@ function activateControl(el){
   if(el.matches('.nv')){go(el.dataset.pg);return;}
   if(el.matches('.tab')){selectSmallTab(el.dataset.i);return;}
   if(el.matches('[data-go]')){go(el.dataset.go);return;}
-  if(el.matches('.feat')){toggleFeature(el);return;}
+  if(el.matches('.feat .ico')){const card=el.closest('.feat');if(card)toggleFeature(card);return;}
   if(el.matches('.sw')){toggleSetting(el);return;}
 }
-const interactiveSelector='.nv,.tab,.feat,.sw,[data-go],[data-native-action]';
+const interactiveSelector='.nv,.tab,.feat .ico,.sw,[data-go],[data-native-action]';
 let lastTouchAt=0,lastTouchTarget=null;
 /* Một luồng click duy nhất: tránh pointerup + touchend + click kích hoạt lặp trên iPhone. */
 document.addEventListener('click',event=>{
