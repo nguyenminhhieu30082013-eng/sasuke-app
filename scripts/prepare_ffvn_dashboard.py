@@ -449,7 +449,7 @@ function renderPatchList(items){
  const list=$('#patch-list'),count=$('#patch-count');if(!list)return;
  const patches=Array.isArray(items)?items.filter(x=>x&&typeof x.name==='string'&&x.name.toLowerCase().endsWith('.3105')):[];
  if(count)count.textContent=String(patches.length);
- if(!patches.length){list.innerHTML='<div class="glass patch-empty"><div class="patch-empty-icon">◈</div><h3>CHƯA CÓ GÓI PATCH</h3><p>Thêm file .3105 trong Kho patch SASUKE rồi build và cài IPA mới để đồng bộ vào source.</p></div>';return;}
+ if(!patches.length){list.innerHTML='<div class="glass patch-empty"><div class="patch-empty-icon">◈</div><h3>CHƯA CÓ GÓI PATCH</h3><p>Các gói .3105 được tích hợp sẵn trong ứng dụng khi ký và cài đặt.</p></div>';return;}
  list.innerHTML=patches.map(p=>{
   const enabled=patchToggleState[p.name]===true;
   return '<article class="patch-card"><div class="patch-file-icon">◈</div><div class="patch-info"><h3>'+escapePatchText(p.displayName||p.name.replace(/\.3105$/i,''))+'</h3><p>'+escapePatchText(p.name)+'</p><div class="patch-meta"><span class="patch-dot"></span>ĐÃ CÓ TRONG THƯ VIỆN 3105</div></div><button class="patch-toggle '+(enabled?'is-on':'')+'" type="button" data-patch-toggle data-patch-name="'+escapePatchText(p.name)+'" aria-pressed="'+String(enabled)+'"><span class="patch-toggle-track"><i></i></span><b>'+(enabled?'ĐANG BẬT':'ĐANG TẮT')+'</b></button></article>';
@@ -651,8 +651,8 @@ if "id=\"sasuke-welcome-motion-refinement\"" not in html:
     import re
     # Remove the obsolete SOURCE 3105 / APPLY PATCH FFVN promo block as one section.
     patterns = [
-        r'<section\\b[^>]*>(?:(?!</section>).)*?SASUKE\\s*[·•]\\s*SOURCE\\s*3105(?:(?!</section>).)*?</section>',
-        r'<div\\b[^>]*>(?:(?!</div>).)*?SASUKE\\s*[·•]\\s*SOURCE\\s*3105(?:(?!</div>).)*?</div>',
+        r'<section\b[^>]*>(?:(?!</section>).)*?SASUKE\s*[·•]\s*SOURCE\s*3105(?:(?!</section>).)*?</section>',
+        r'<div\b[^>]*>(?:(?!</div>).)*?SASUKE\s*[·•]\s*SOURCE\s*3105(?:(?!</div>).)*?</div>',
     ]
     for pattern in patterns:
         html, count = re.subn(pattern, "", html, count=1, flags=re.I | re.S)
@@ -661,7 +661,7 @@ if "id=\"sasuke-welcome-motion-refinement\"" not in html:
 
     # Replace the post-login success heading with a short welcome-back message.
     html = re.sub(
-        r'Xác\\s*Thực\\s*Key\\s*Thành\\s*Công',
+        r'Xác\s*Thực\s*Key\s*Thành\s*Công',
         'Chào mừng trở lại',
         html,
         flags=re.I
@@ -670,7 +670,7 @@ if "id=\"sasuke-welcome-motion-refinement\"" not in html:
     # Remove the redundant success caption under KEY TIME and the animated Sharingan
     # emblem in that status row; keep the KEY TIME value/countdown itself intact.
     html = re.sub(
-        r'<(div|span|p|small|b)[^>]*>\\s*(?:✓\\s*)?Xác\\s*Thực\\s*Key\\s*Thành\\s*Công\\s*</\\1>',
+        r'<(div|span|p|small|b)[^>]*>\s*(?:✓\s*)?Xác\s*Thực\s*Key\s*Thành\s*Công\s*</\1>',
         '',
         html,
         flags=re.I
@@ -689,7 +689,11 @@ if "id=\"sasuke-welcome-motion-refinement\"" not in html:
 @keyframes sasukeSoftGlow{0%,100%{box-shadow:0 0 0 rgba(168,85,247,0)}50%{box-shadow:0 0 20px rgba(168,85,247,.18)}}
 @keyframes sasukeWelcomeIn{from{opacity:0;transform:translateY(7px) scale(.985);filter:blur(3px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
 .page.show{animation:sasukePageEnter .42s cubic-bezier(.2,.7,.2,1) both}
-.page.show .glass,.page.show .patch-card,.page.show .ffvn-files-entry,.page.show .ffvn-patch-manager,.page.show .sasuke-profile-head{animation:sasukePageEnter .48s ease both}
+.page.show > *{animation:sasukePageEnter .48s ease both}
+.page.show .glass,.page.show .patch-card,.page.show .ffvn-files-entry,.page.show .ffvn-patch-manager,.page.show .sasuke-profile-head,.page.show .patch-head,.page.show .patch-packages-section,.page.show .row,.page.show .nv{animation:sasukePageEnter .48s ease both}
+:is(.app-header,.topbar,.header,.brand-header,.app-brand-row){display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+:is(.brand,.app-brand,.brand-title,.app-title,.logo-title,.topbar-title,.header-title){min-width:0;max-width:100%;line-height:1.08;letter-spacing:.35px;font-weight:900;overflow-wrap:anywhere}
+:is(.admin-name,.profile-name,.user-name,.admin-title,.admin-label,.profile-admin){max-width:100%;line-height:1.2;letter-spacing:.1px;font-weight:750;overflow-wrap:anywhere;word-break:break-word}
 button,.nv,.patch-toggle,.ffvn-files-entry,.ffvn-patch-manager{transition:transform .2s ease,filter .2s ease,box-shadow .25s ease,border-color .2s ease}
 button:active,.nv:active,.patch-toggle:active{transform:scale(.975)}
 button:focus-visible,.nv:focus-visible{outline:2px solid #d8b4fe;outline-offset:3px}
@@ -702,7 +706,7 @@ button:focus-visible,.nv:focus-visible{outline:2px solid #d8b4fe;outline-offset:
 
     # If the original login-success banner exists, style it as the new welcome title.
     html = re.sub(
-        r'(<(?:h1|h2|h3|p|b|strong)[^>]*>)\\s*Chào mừng trở lại\\s*(</(?:h1|h2|h3|p|b|strong)>)',
+        r'(<(?:h1|h2|h3|p|b|strong)[^>]*>)\s*Chào mừng trở lại\s*(</(?:h1|h2|h3|p|b|strong)>)',
         r'<h2 class="sasuke-welcome-message">Chào mừng trở lại</h2>',
         html,
         count=1,
