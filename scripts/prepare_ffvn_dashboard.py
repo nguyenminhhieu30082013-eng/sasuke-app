@@ -4,7 +4,12 @@ import sys
 root = Path(sys.argv[1])
 html_path = root / "sasuke_dashboard.html"
 swift_path = root / "SasukeDashboardView.swift"
-html = html_path.read_text()\nimport base64\nffvn_icon_path = Path.cwd() / "FFVN.jpg"\nif not ffvn_icon_path.is_file():\n    raise SystemExit("FFVN.jpg is missing from the repository root.")\nffvn_icon_data = "data:image/jpeg;base64," + base64.b64encode(ffvn_icon_path.read_bytes()).decode("ascii")
+html = html_path.read_text()
+import base64
+ffvn_icon_path = Path.cwd() / "FFVN.jpg"
+if not ffvn_icon_path.is_file():
+    raise SystemExit("FFVN.jpg is missing from the repository root.")
+ffvn_icon_data = "data:image/jpeg;base64," + base64.b64encode(ffvn_icon_path.read_bytes()).decode("ascii")
 swift = swift_path.read_text()
 
 # Move the existing patch workspace from the generic home page to FFVN.
@@ -149,7 +154,7 @@ ffvn_only_files = f"""
           <p>QUẢN LÝ TỆP</p>
         </div>
         <button class="ffvn-files-entry" type="button" data-native-action="openFiles">
-          <span class="ffvn-files-entry-icon"><img alt="FFVN" src=""+ ffvn_icon_data +" /></span>
+          <span class="ffvn-files-entry-icon"><img alt="FFVN" src="{ffvn_icon_data}" /></span>
           <span class="ffvn-files-entry-copy"><b>com.garena.ffvn</b><small>Mở trình quản lý tệp Free Fire VN</small></span>
           <span class="ffvn-files-entry-arrow">›</span>
         </button>
