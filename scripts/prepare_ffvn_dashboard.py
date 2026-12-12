@@ -824,7 +824,7 @@ button:focus-visible,.nv:focus-visible{outline:2px solid #d8b4fe;outline-offset:
     print("Removed obsolete SOURCE 3105 promo, replaced success message with welcome-back, removed redundant Sharingan status emblem, and added dashboard motion.")
 
 
-// Full animated treatment for the Profile tab (idempotent).
+# Full animated treatment for the Profile tab (idempotent).
 html = html_path.read_text()
 if 'id="sasuke-profile-full-motion"' not in html:
     profile_motion = r"""
@@ -872,3 +872,38 @@ if 'id="sasuke-profile-full-motion"' not in html:
     html = html.replace("</head>", profile_motion + "\n</head>", 1)
     html_path.write_text(html)
     print("Added full purple Sharingan-inspired animation to the SASUKE profile tab.")
+
+
+# Final home-screen cleanup: retain the welcome panel and the three bundled packages only.
+html = html_path.read_text()
+home_start = html.find('<div class="page show" id="pg-home">')
+packages_start = html.find('<section class="patch-packages-section">', home_start)
+create_start = html.find('<section class="patch-create-panel">', home_start)
+if home_start < 0 or packages_start < 0:
+    raise SystemExit("Could not locate the home patch package section.")
+if create_start >= 0 and create_start < packages_start:
+    html = html[:create_start] + html[packages_start:]
+# Remove any leftover standalone restore action, without touching the package cards.
+html = re.sub(
+    r'<button\\b[^>]*class=["\\'][^"\\']*patch-restore-action[^"\\']*["\\'][\\s\\S]*?</button>',
+    '',
+    html,
+    count=1,
+    flags=re.I
+)
+
+# Animate the authenticated-success state on the welcome panel as well as its entrance.
+if 'id="sasuke-welcome-success-motion"' not in html:
+    success_motion = r\'''
+<style id="sasuke-welcome-success-motion">
+@keyframes sasukeAuthGlow{0%,100%{opacity:.88;text-shadow:0 0 7px #c084fc55;transform:translateY(0)}50%{opacity:1;text-shadow:0 0 15px #d8b4fe,0 0 27px #9333ea99;transform:translateY(-1px)}}
+@keyframes sasukeAuthCheck{0%{opacity:0;transform:scale(.55) rotate(-18deg)}65%{opacity:1;transform:scale(1.18) rotate(5deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+.sasuke-welcome-panel{will-change:transform,opacity,box-shadow}
+.sasuke-welcome-subtitle{display:flex;align-items:center;gap:7px;animation:sasukeAuthGlow 2.8s ease-in-out infinite}
+.sasuke-welcome-subtitle:before{content:"✓";display:inline-grid;place-items:center;width:17px;height:17px;flex:0 0 17px;border-radius:50%;color:#f5eaff;background:linear-gradient(145deg,#8b5cf6,#6d28d9);box-shadow:0 0 10px #a855f7aa;animation:sasukeAuthCheck .65s cubic-bezier(.2,.8,.2,1) both,sasukeAuthGlow 2.8s ease-in-out .65s infinite}
+@media(prefers-reduced-motion:reduce){.sasuke-welcome-subtitle,.sasuke-welcome-subtitle:before{animation:none!important}}
+</style>
+\'''
+    html = html.replace("</head>", success_motion + "\\n</head>", 1)
+html_path.write_text(html)
+print("Removed the home patch create/import/restore panel; retained welcome panel and bundled patch cards with animated authentication success.")
