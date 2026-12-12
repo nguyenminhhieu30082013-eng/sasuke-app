@@ -343,7 +343,7 @@ allowed_end = swift.find('guard allowed.contains', allowed_start)
 if allowed_start < 0 or allowed_end < 0:
     raise SystemExit("Could not locate native bridge allow-list for key logout.")
 if '"logoutKey"' not in swift[allowed_start:allowed_end]:
-    swift = swift[:allowed_end].rstrip() + swift[allowed_end:]
+    swift = swift[:allowed_end].rstrip() + "\n            " + swift[allowed_end:].lstrip()
     swift = swift.replace('"openZalo"]', '"openZalo", "logoutKey"]', 1)
 
 html_path.write_text(html)
