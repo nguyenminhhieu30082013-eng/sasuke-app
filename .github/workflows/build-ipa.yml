@@ -1,4 +1,5 @@
 name: Build SASUKE IPA
+# Rebuild after correcting dashboard script syntax
 
 on:
   push:
