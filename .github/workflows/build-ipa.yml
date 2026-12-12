@@ -207,8 +207,11 @@ jobs:
           html = (app_root / "sasuke_dashboard.html").read_text()
           if "DEMO" in html or "sk_exp" in html:
               raise SystemExit("Dashboard still contains a demo action or fixed local key timer.")
-          if "data-native-action=\"openFiles\"" not in html or "data-native-action=\"openPatches\"" not in html:
-              raise SystemExit("Dashboard is missing native file or patch actions.")
+          if not any(action in html for action in (
+              "data-native-action=\"openFiles\"",
+              "data-native-action=\"openFreeFire\"",
+          )) or "data-native-action=\"openPatches\"" not in html:
+              raise SystemExit("Dashboard is missing native FFVN file-manager or patch actions.")
           swift = (app_root / "SasukeDashboardView.swift").read_text()
           if "struct ContentView: View" not in swift or "TBLWorkerLoginPage" not in swift:
               raise SystemExit("New dashboard root or legacy Worker login gate is missing.")
