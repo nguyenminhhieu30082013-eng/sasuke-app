@@ -38,6 +38,22 @@ jobs:
           mkdir -p extracted
           unzip -q "$ARCHIVE" -d extracted
 
+          # The repository archive may itself contain a second Source-3105-app.zip.
+          # Expand that nested source archive so subsequent source/project discovery
+          # runs against the actual 3105 files rather than the wrapper directory.
+          INNER_ARCHIVE="$(find extracted -type f -name 'Source-3105-app.zip' -print -quit)"
+          if [ -n "$INNER_ARCHIVE" ]; then
+            echo "Found nested source archive: $INNER_ARCHIVE"
+            mkdir -p extracted/_nested_3105_source
+            unzip -t "$INNER_ARCHIVE"
+            unzip -q "$INNER_ARCHIVE" -d extracted/_nested_3105_source
+          else
+            echo "No nested Source-3105-app.zip found; using extracted source tree."
+          fi
+
+          echo "---- Swift/Xcode source discovery after archive expansion ----"
+          find extracted -type f \\( -name 'SettingsView.swift' -o -name 'project.pbxproj' -o -name '*.xcodeproj' -o -name '*.xcworkspace' \\) -print | head -200
+
       - name: Apply targeted SwiftUI compatibility fix
         shell: bash
         run: |
