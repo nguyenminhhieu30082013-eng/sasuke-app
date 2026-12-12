@@ -155,7 +155,7 @@ ffvn_only_files = """
         </button>
       </section>
 """
-html = html[:ffvn_body_start] + ffvn_only_files + html[next_page:]
+html = html[:ffvn_body_start] + heading + patch_ui + "\\n" + ffvn_only_files + html[next_page:]
 
 # Refine the app/admin typography and alignment without changing navigation or native actions.
 brand_admin_css = """
