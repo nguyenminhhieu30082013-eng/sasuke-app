@@ -178,6 +178,10 @@ jobs:
               "3105A200, 3105A201, 3105S200, 3105A203,",
               1
           )
+          display_name_setting = "INFOPLIST_KEY_CFBundleDisplayName = 3105;"
+          if project.count(display_name_setting) != 2:
+              raise SystemExit("Expected Debug and Release app display-name settings.")
+          project = project.replace(display_name_setting, "INFOPLIST_KEY_CFBundleDisplayName = SASUKE;")
           project_path.write_text(project)
 
           html = (app_root / "sasuke_dashboard.html").read_text()
