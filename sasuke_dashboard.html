@@ -372,12 +372,20 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
       <div class="foot">SASUKE · SASUKE SBX</div>
     </div>
 
-    <!-- ===== FFVN ===== -->
+    <!-- ===== FFVN / ÁP DỤNG PATCH TỪ SOURCE 3105 ===== -->
     <div class="page" id="pg-ffvn">
-      <h2 class="ptitle">FREE FIRE VN</h2>
-      <div class="glass item native-action" data-native-action="openFreeFire" role="button" tabindex="0">
-        <div class="ico"><svg><use href="#i-aim"/></svg></div>
-        <div class="tx"><h3>com.garena.ffvn</h3><p>Container Free Fire VN · Nhấn để mở</p></div><span class="go">›</span>
+      <div class="patch-head">
+        <div class="patch-kicker">SASUKE · SOURCE 3105</div>
+        <h2 class="ptitle">KHO ÁP DỤNG PATCH</h2>
+        <p class="patch-subtitle">Các gói .3105 đã được đưa vào thư viện PatchProjects trên thiết bị.</p>
+        <div class="patch-summary"><span class="patch-eye">◉</span><span><b id="patch-count">0</b> GÓI PATCH SẴN SÀNG</span><button class="patch-refresh" type="button" onclick="refreshPatchList()">LÀM MỚI</button></div>
+      </div>
+      <div id="patch-list" class="patch-list" aria-live="polite">
+        <div class="glass patch-empty"><div class="patch-empty-icon">◈</div><h3>ĐANG ĐỌC KHO PATCH</h3><p>Danh sách được lấy từ thư viện .3105 của ứng dụng.</p></div>
+      </div>
+      <div class="patch-source-note glass"><div class="patch-note-icon">⚙</div><div><b>BỘ ÁP DỤNG GỐC 3105</b><p>Nút áp dụng sẽ mở Patch Center gốc để source xử lý gói patch. SASUKE không tự thay đổi nội dung hoặc cách hoạt động của patch.</p></div></div>
+      <div class="glass item native-action patch-files-link" data-native-action="openPatches" role="button" tabindex="0">
+        <div class="ico"><svg><use href="#i-lock"/></svg></div><div class="tx"><h3>MỞ KHO PATCH SASUKE</h3><p>Nhập, quản lý và đồng bộ các gói .3105.</p></div><span class="go">›</span>
       </div>
     </div>
 
@@ -452,6 +460,14 @@ function strike(){if(!cfg.lightning)return;const f=$('#flash');f.classList.remov
   $$('.eye').forEach(e=>{e.classList.add('awake');setTimeout(()=>e.classList.remove('awake'),950)});const b=$('#brand');b.classList.add('glitch');setTimeout(()=>b.classList.remove('glitch'),400)}
 setInterval(()=>{if(Math.random()<.5)strike()},7000);
 
+
+/* PATCH SOURCE 3105 */
+.patch-head{padding:18px 4px 14px}.patch-kicker{font-size:10px;font-weight:900;letter-spacing:3px;color:#d8a5ff;text-shadow:0 0 14px #a855f7;margin:0 0 7px}.patch-head .ptitle{margin:0;font-size:25px;letter-spacing:1.5px}.patch-subtitle{margin:7px 0 15px;color:#d8c1f2;font-size:13px;line-height:1.55}
+.patch-summary{display:flex;align-items:center;gap:9px;padding:12px 14px;border:1px solid #a855f788;border-radius:18px;background:linear-gradient(110deg,#35105dce,#10051edb);box-shadow:0 0 22px #8b32d533;font-size:10px;font-weight:900;letter-spacing:1.5px;color:#e8d5ff}.patch-summary b{font-size:16px;color:#fff;margin-right:3px}.patch-eye{font-size:20px;color:#d8a5ff;text-shadow:0 0 12px #c084fc}.patch-refresh{margin-left:auto;border:1px solid #c084fc77;border-radius:12px;padding:7px 10px;background:#8b35d933;color:#f3e8ff;font-size:9px;font-weight:900;letter-spacing:1px}
+.patch-list{display:grid;gap:13px;margin:8px 0 18px}.patch-card{position:relative;display:flex;align-items:center;gap:13px;padding:15px 13px;border:1px solid #b66bfa99;border-radius:22px;background:linear-gradient(115deg,#210d39e8,#10071fdb);box-shadow:inset 0 0 22px #a855f71b,0 8px 25px #08001066;overflow:hidden}.patch-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#e9d5ff,#9333ea,#4c1d95);box-shadow:0 0 13px #c084fc}
+.patch-file-icon{flex:0 0 48px;width:48px;height:48px;display:grid;place-items:center;border-radius:16px;color:#f0d9ff;font-size:25px;background:radial-gradient(circle at 30% 20%,#b76aff,#461477 48%,#160824);box-shadow:0 0 17px #a855f766,inset 0 1px 3px #fff8}.patch-info{min-width:0;flex:1}.patch-info h3{margin:0 0 5px;color:#fff;font-size:15px;font-weight:900;overflow-wrap:anywhere}.patch-info p{margin:0;color:#cbb3e8;font-size:11px;line-height:1.45}.patch-meta{display:flex;gap:6px;align-items:center;margin-top:7px;color:#c084fc;font-size:9px;font-weight:800;letter-spacing:1px}.patch-dot{width:6px;height:6px;border-radius:50%;background:#c084fc;box-shadow:0 0 9px #c084fc}.patch-apply{flex:0 0 auto;border:1px solid #d8b4fe88;border-radius:13px;padding:10px 11px;color:white;background:linear-gradient(135deg,#a855f7,#6d28d9);font-size:10px;font-weight:900;letter-spacing:.7px;box-shadow:0 0 15px #9333ea66}
+.patch-empty{padding:26px 18px;text-align:center;border:1px dashed #a855f788;border-radius:20px;background:#160927b8}.patch-empty-icon{font-size:30px;color:#d8b4fe;text-shadow:0 0 15px #a855f7}.patch-empty h3{margin:8px 0;color:#f3e8ff;font-size:14px}.patch-empty p{margin:0;color:#c4a9df;font-size:11px;line-height:1.5}.patch-source-note{display:flex;gap:11px;padding:14px;margin:16px 0;border:1px solid #8b5bb866;border-radius:18px;background:#170b29cc}.patch-note-icon{font-size:22px;color:#d8b4fe}.patch-source-note b{font-size:11px;letter-spacing:1px;color:#f3e8ff}.patch-source-note p{margin:5px 0 0;color:#cbb3e8;font-size:10px;line-height:1.55}.patch-files-link{margin-top:12px}
+
 /* chuyển trang (nav dưới) */
 function go(pg){
   document.querySelectorAll('.nv').forEach(n=>n.classList.toggle('active',n.dataset.pg===pg));
@@ -522,6 +538,18 @@ function invokeNative(action){
 }
 
 
+
+/* Patch list from the native 3105 PatchProjects library. */
+function escapePatchText(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function renderPatchList(items){
+ const list=$('#patch-list'),count=$('#patch-count');if(!list)return;
+ const patches=Array.isArray(items)?items.filter(x=>x&&typeof x.name==='string'&&x.name.toLowerCase().endsWith('.3105')):[];
+ if(count)count.textContent=String(patches.length);
+ if(!patches.length){list.innerHTML='<div class="glass patch-empty"><div class="patch-empty-icon">◈</div><h3>CHƯA CÓ GÓI PATCH</h3><p>Thêm file .3105 trong Kho patch SASUKE rồi build và cài IPA mới để đồng bộ vào source.</p></div>';return;}
+ list.innerHTML=patches.map(p=>'<article class="patch-card"><div class="patch-file-icon">◈</div><div class="patch-info"><h3>'+escapePatchText(p.displayName||p.name.replace(/\.3105$/i,''))+'</h3><p>'+escapePatchText(p.name)+'</p><div class="patch-meta"><span class="patch-dot"></span>ĐÃ CÓ TRONG THƯ VIỆN 3105</div></div><button class="patch-apply" type="button" data-native-action="openPatchCenter">ÁP DỤNG</button></article>').join('');
+}
+function refreshPatchList(){invokeNative('refreshPatches');toast('Đang đồng bộ danh sách patch...');}
+
 /* KEY TIME lấy từ phản hồi máy chủ TBL-ADMIN, không tự tạo thời hạn. */
 let keyExpiresAt=null,keyUnlimited=false;
 const pad=n=>String(n).padStart(2,'0');
@@ -548,6 +576,7 @@ window.sasukeUpdateNativeState=function(data){
     keyExpiresAt=data.keyExpiresAt===null?null:Number(data.keyExpiresAt);
     keyUnlimited=!!data.unlimited;
   }
+  if(Array.isArray(data.patches))renderPatchList(data.patches);
   const user=$('#account-user');if(user&&data.user)user.textContent=data.user;
   const status=$('#sbx-status');if(status&&data.sandboxStatus)status.textContent=data.sandboxStatus;
   const ios=$('#ios-version');if(ios&&data.iosVersion)ios.textContent='iOS '+data.iosVersion;
