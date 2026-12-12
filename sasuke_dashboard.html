@@ -258,6 +258,16 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
 #pg-settings,
 [data-go="settings"],
 [data-pg="settings"]{display:none!important}
+
+/* iOS WKWebView touch reliability + FIXBAN visual-only hiding. */
+.bg,#fx,.flash{pointer-events:none!important}
+.app{pointer-events:auto;isolation:isolate}
+.app button,.app [role="button"],.app [data-native-action],.app .nv,.app .tab{
+  pointer-events:auto!important;
+  touch-action:manipulation;
+  -webkit-user-select:none;
+}
+.tabs[data-i="1"] ~ .scroll #f1 > .item{display:none!important}
 </style>
 </head>
 <body>
@@ -453,10 +463,22 @@ function invokeNative(action){
   if(!bridge){toast('Hãy mở chức năng này trong ứng dụng SASUKE.');return;}
   bridge.postMessage({action});vib(12);
 }
-$$('[data-native-action]').forEach(el=>{
-  el.addEventListener('click',()=>invokeNative(el.dataset.nativeAction));
-  el.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();invokeNative(el.dataset.nativeAction)}});
-});
+/* Bắt sự kiện native tập trung ở capture phase để WebKit không bỏ lỡ thao tác chạm. */
+document.addEventListener('click',event=>{
+  const el=event.target instanceof Element?event.target.closest('[data-native-action]'):null;
+  if(!el)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  invokeNative(el.dataset.nativeAction);
+},true);
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Enter'&&event.key!==' ')return;
+  const el=event.target instanceof Element?event.target.closest('[data-native-action]'):null;
+  if(!el)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  invokeNative(el.dataset.nativeAction);
+},true);
 
 /* KEY TIME lấy từ phản hồi máy chủ TBL-ADMIN, không tự tạo thời hạn. */
 let keyExpiresAt=null,keyUnlimited=false;
