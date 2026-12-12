@@ -379,8 +379,13 @@ private struct SasukeDashboardWebView: UIViewRepresentable {
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
+        webView.isUserInteractionEnabled = true
         webView.isOpaque = false
         webView.backgroundColor = UIColor.black
+        webView.scrollView.isUserInteractionEnabled = true
+        webView.scrollView.isScrollEnabled = true
+        webView.scrollView.delaysContentTouches = false
+        webView.scrollView.panGestureRecognizer.cancelsTouchesInView = false
         webView.scrollView.backgroundColor = UIColor.black
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         context.coordinator.webView = webView
