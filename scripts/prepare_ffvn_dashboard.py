@@ -670,7 +670,7 @@ if "id=\"sasuke-welcome-motion-refinement\"" not in html:
         flags=re.I
     )
     html = re.sub(
-        r'<([a-z][a-z0-9]*)\\b[^>]*(?:class|id)=[\"\\'][^\"\\']*sharingan[^\"\\']*[\"\\'][^>]*>.*?</\\1>',
+        r"""<([a-z][a-z0-9]*)\b[^>]*(?:class|id)=["'][^"']*sharingan[^"']*["'][^>]*>.*?</\1>""",
         '',
         html,
         flags=re.I | re.S
