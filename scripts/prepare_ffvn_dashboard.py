@@ -508,3 +508,132 @@ if 'id="sasuke-patch-toggle-profile"' not in html:
 html_path.write_text(html)
 swift_path.write_text(swift)
 print("Build #267 base restored; added independent patch ON/OFF actions and fixed the nested profile page.")
+
+
+# Make the native KEY verification response the source of truth for KEY TIME.
+# The Worker response may encode expiry as Unix seconds/milliseconds or ISO text,
+# and may nest it under data/result/license/record/payload.
+content_view = root / "ContentView.swift"
+if not content_view.is_file():
+    raise SystemExit("ContentView.swift was not found for the KEY TIME synchronization fix.")
+key_source = content_view.read_text()
+
+old_activate = """            let token = try await requestNativeSession(key: key, deviceID: deviceID)
+            guard SASUKEKeychain.save(key),
+                  SASUKEKeychain.saveDeviceID(deviceID),
+                  SASUKEKeychain.saveSessionToken(token) else {
+                throw NSError(domain: "SASUKEKeychain", code: 1)
+            }
+            keyExpiry = fallbackExpiry
+            if let fallbackExpiry {
+                UserDefaults.standard.set(fallbackExpiry.timeIntervalSince1970, forKey: "sasuke.key.expiry")
+            }"""
+new_activate = """            let session = try await requestNativeSession(key: key, deviceID: deviceID)
+            guard SASUKEKeychain.save(key),
+                  SASUKEKeychain.saveDeviceID(deviceID),
+                  SASUKEKeychain.saveSessionToken(session.token) else {
+                throw NSError(domain: "SASUKEKeychain", code: 1)
+            }
+            let resolvedExpiry = session.expiry ?? fallbackExpiry
+            keyExpiry = resolvedExpiry
+            if let resolvedExpiry {
+                UserDefaults.standard.set(resolvedExpiry.timeIntervalSince1970, forKey: "sasuke.key.expiry")
+            }"""
+if key_source.count(old_activate) != 1:
+    raise SystemExit("Expected exactly one activateKey token/expiry block; source mismatch.")
+key_source = key_source.replace(old_activate, new_activate, 1)
+
+old_restore = """            let token = try await requestNativeSession(key: savedKey, deviceID: deviceID)
+            guard SASUKEKeychain.saveSessionToken(token) else {
+                throw NSError(domain: "SASUKEKeychain", code: 2)
+            }
+            keyExpiry = (UserDefaults.standard.object(forKey: "sasuke.key.expiry") as? Double)
+                .map { Date(timeIntervalSince1970: $0) }
+            isAuthenticated = true"""
+new_restore = """            let session = try await requestNativeSession(key: savedKey, deviceID: deviceID)
+            guard SASUKEKeychain.saveSessionToken(session.token) else {
+                throw NSError(domain: "SASUKEKeychain", code: 2)
+            }
+            if let serverExpiry = session.expiry {
+                keyExpiry = serverExpiry
+                UserDefaults.standard.set(serverExpiry.timeIntervalSince1970, forKey: "sasuke.key.expiry")
+            } else {
+                keyExpiry = (UserDefaults.standard.object(forKey: "sasuke.key.expiry") as? Double)
+                    .map { Date(timeIntervalSince1970: $0) }
+            }
+            isAuthenticated = true"""
+if key_source.count(old_restore) != 1:
+    raise SystemExit("Expected exactly one restoreSavedKey token/expiry block; source mismatch.")
+key_source = key_source.replace(old_restore, new_restore, 1)
+
+old_signature = "    private func requestNativeSession(key: String, deviceID: String) async throws -> String {"
+new_signature = """    private func serverExpiry(in value: Any, depth: Int = 0) -> Date? {
+        guard depth <= 6 else { return nil }
+        if let object = value as? [String: Any] {
+            let expiryKeys = [
+                "expiresAt", "expires_at", "expiry", "expires", "expiration",
+                "expirationDate", "expiration_date", "validUntil", "valid_until",
+                "endDate", "end_date", "expireAt", "expire_at", "expiresOn",
+                "expires_on", "keyExpiry", "key_expiry", "keyExpiresAt",
+                "key_expires_at", "expiredAt", "expired_at"
+            ]
+            for key in expiryKeys {
+                if let candidate = object[key], let date = serverExpiryValue(candidate) {
+                    return date
+                }
+            }
+            for key in ["data", "result", "key", "license", "record", "payload", "metadata"] {
+                if let nested = object[key], let date = serverExpiry(in: nested, depth: depth + 1) {
+                    return date
+                }
+            }
+        } else if let array = value as? [Any] {
+            for nested in array {
+                if let date = serverExpiry(in: nested, depth: depth + 1) { return date }
+            }
+        }
+        return nil
+    }
+
+    private func serverExpiryValue(_ value: Any) -> Date? {
+        if let number = value as? NSNumber {
+            let timestamp = number.doubleValue
+            guard timestamp > 100_000_000 else { return nil }
+            return Date(timeIntervalSince1970: timestamp > 1_000_000_000_000 ? timestamp / 1000 : timestamp)
+        }
+        guard let raw = value as? String else { return nil }
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        if let timestamp = Double(text), timestamp > 100_000_000 {
+            return Date(timeIntervalSince1970: timestamp > 1_000_000_000_000 ? timestamp / 1000 : timestamp)
+        }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = iso.date(from: text) { return date }
+        iso.formatOptions = [.withInternetDateTime]
+        if let date = iso.date(from: text) { return date }
+        for format in ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd"] {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.timeZone = TimeZone(secondsFromGMT: 0)
+            formatter.dateFormat = format
+            if let date = formatter.date(from: text) { return date }
+        }
+        return nil
+    }
+
+    private func requestNativeSession(key: String, deviceID: String) async throws -> (token: String, expiry: Date?) {"""
+if key_source.count(old_signature) != 1:
+    raise SystemExit("Expected one requestNativeSession declaration; source mismatch.")
+key_source = key_source.replace(old_signature, new_signature, 1)
+
+old_return = "        return token\n    }\n}\n\nprivate struct KeyWebsiteView"
+new_return = "        return (token: token, expiry: serverExpiry(in: json))\n    }\n}\n\nprivate struct KeyWebsiteView"
+if key_source.count(old_return) != 1:
+    raise SystemExit("Expected one native session return point; source mismatch.")
+key_source = key_source.replace(old_return, new_return, 1)
+
+if "private func serverExpiry(in value: Any, depth: Int = 0)" not in key_source:
+    raise SystemExit("KEY TIME parser insertion failed.")
+content_view.write_text(key_source)
+print("KEY TIME now refreshes from /api/native/verify on login and saved-key restoration; supports Unix seconds, milliseconds, and ISO dates.")
