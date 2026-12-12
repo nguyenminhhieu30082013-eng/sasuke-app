@@ -357,17 +357,9 @@ input:focus{border-color:var(--p1);box-shadow:0 0 16px var(--glow);transform:tra
           <span class="live"></span>
         </div>
         <div class="divider">◆ CÔNG CỤ QUẢN LÝ SASUKE ◆</div>
-        <div class="glass item native-action" data-native-action="openPatchMonitor" role="button" tabindex="0">
-          <div class="ico"><svg><use href="#i-sliders"/></svg></div>
-          <div class="tx"><h3>THEO DÕI KHO PATCH</h3><p>Đồng bộ danh sách tệp .3105 từ GitHub, kiểm tra trạng thái lưu trữ.</p></div><span class="go">›</span>
-        </div>
         <div class="glass item native-action" data-native-action="openPatches" role="button" tabindex="0">
           <div class="ico"><svg><use href="#i-lock"/></svg></div>
-          <div class="tx"><h3>KHO PATCH SASUKE</h3><p>Xem, chỉnh sửa và quản lý các patch đã lưu.</p></div><span class="go">›</span>
-        </div>
-        <div class="glass item native-action" data-native-action="openPatches" role="button" tabindex="0">
-          <div class="ico"><svg><use href="#i-crown"/></svg></div>
-          <div class="tx"><h3>TẠO / NHẬP PATCH</h3><p>Tạo patch từ tệp hoặc thư mục, nhập gói .SASUKE.</p></div><span class="go">›</span>
+          <div class="tx"><h3>KHO PATCH SASUKE</h3><p>Quản lý patch đã lưu và đồng bộ tệp .3105 từ GitHub.</p></div><span class="go">›</span>
         </div>
         <div class="glass item native-action" data-native-action="openLogs" role="button" tabindex="0">
           <div class="ico"><svg><use href="#i-shield"/></svg></div>
@@ -501,30 +493,13 @@ function activateControl(el){
 }
 const interactiveSelector='.nv,.tab,.feat,.sw,[data-go],[data-native-action]';
 let lastTouchAt=0,lastTouchTarget=null;
-function dispatchTouch(event){
-  const target=event.target;
-  const el=target instanceof Element?target.closest(interactiveSelector):null;
-  if(!el)return;
-  lastTouchAt=Date.now();lastTouchTarget=el;
-  event.preventDefault();event.stopImmediatePropagation();
-  activateControl(el);
-}
-/* Dùng pointerup/touchend cho iPhone; click vẫn là fallback cho chuột/bàn phím. */
-document.addEventListener('pointerup',event=>{
-  if(event.pointerType==='touch')dispatchTouch(event);
-},true);
-document.addEventListener('touchend',event=>{
-  if(Date.now()-lastTouchAt<250)return;
-  dispatchTouch(event);
-},true);
+/* Một luồng click duy nhất: tránh pointerup + touchend + click kích hoạt lặp trên iPhone. */
 document.addEventListener('click',event=>{
   const target=event.target;
   const el=target instanceof Element?target.closest(interactiveSelector):null;
   if(!el)return;
-  if(Date.now()-lastTouchAt<800&&lastTouchTarget&&(el===lastTouchTarget||el.contains(lastTouchTarget)||lastTouchTarget.contains(el))){
-    event.preventDefault();event.stopImmediatePropagation();return;
-  }
-  event.preventDefault();event.stopImmediatePropagation();
+  event.preventDefault();
+  event.stopImmediatePropagation();
   activateControl(el);
 },true);
 document.addEventListener('keydown',event=>{
@@ -542,22 +517,7 @@ function invokeNative(action){
   if(!bridge){toast('Hãy mở chức năng này trong ứng dụng SASUKE.');return;}
   bridge.postMessage({action});
 }
-/* Bắt sự kiện native tập trung ở capture phase để WebKit không bỏ lỡ thao tác chạm. */
-document.addEventListener('click',event=>{
-  const el=event.target instanceof Element?event.target.closest('[data-native-action]'):null;
-  if(!el)return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  invokeNative(el.dataset.nativeAction);
-},true);
-document.addEventListener('keydown',event=>{
-  if(event.key!=='Enter'&&event.key!==' ')return;
-  const el=event.target instanceof Element?event.target.closest('[data-native-action]'):null;
-  if(!el)return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  invokeNative(el.dataset.nativeAction);
-},true);
+
 
 /* KEY TIME lấy từ phản hồi máy chủ TBL-ADMIN, không tự tạo thời hạn. */
 let keyExpiresAt=null,keyUnlimited=false;
