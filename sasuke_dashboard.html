@@ -455,14 +455,14 @@ setInterval(()=>{if(Math.random()<.5)strike()},7000);
 
 /* chuyển trang (nav dưới) */
 function go(pg){
-  $('.nv').forEach(n=>n.classList.toggle('active',n.dataset.pg===pg));
-  $('.page').forEach(p=>p.classList.toggle('show',p.id==='pg-'+pg));
+  document.querySelectorAll('.nv').forEach(n=>n.classList.toggle('active',n.dataset.pg===pg));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('show',p.id==='pg-'+pg));
   const tabs=$('#tabs');
   if(tabs)tabs.style.display=pg==='home'?'':'none';
   if(pg==='home'&&tabs){
     tabs.dataset.i='0';
-    $('.tab').forEach((t,i)=>t.classList.toggle('active',i===0));
-    $('.fn[id^=f]').forEach((p,i)=>p.classList.toggle('show',i===0));
+    document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===0));
+    document.querySelectorAll('.fn[id^=f]').forEach((p,i)=>p.classList.toggle('show',i===0));
   }
   const scroller=$('#scroll');if(scroller)scroller.scrollTo({top:0,behavior:'auto'});
   vib(12);strike();
@@ -470,8 +470,8 @@ function go(pg){
 function selectSmallTab(i){
   const tabs=$('#tabs');if(!tabs||tabs.dataset.i===String(i))return;
   tabs.dataset.i=String(i);
-  $('.tab').forEach(t=>t.classList.toggle('active',t.dataset.i===String(i)));
-  $('.fn[id^=f]').forEach((p,k)=>p.classList.toggle('show',String(k)===String(i)));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.i===String(i)));
+  document.querySelectorAll('.fn[id^=f]').forEach((p,k)=>p.classList.toggle('show',String(k)===String(i)));
   const scroller=$('#scroll');if(scroller)scroller.scrollTo({top:0,behavior:'auto'});
   vib(15);strike();
 }
