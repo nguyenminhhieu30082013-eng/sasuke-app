@@ -20,9 +20,24 @@ jobs:
         run: |
           set -euo pipefail
           test -s sasuke-app-main.zip
-          mkdir -p extracted
-          unzip -t sasuke-app-main.zip
-          unzip -q sasuke-app-main.zip -d extracted
+          echo "=== Runner disk before extraction ==="
+          df -h .
+          echo "=== ZIP size and expansion report ==="
+          ls -lh sasuke-app-main.zip
+          python3 - <<'PY'
+          import zipfile, shutil, os
+          p='sasuke-app-main.zip'
+          with zipfile.ZipFile(p) as z:
+              entries=[i for i in z.infolist() if not i.is_dir() and not i.filename.startswith('__MACOSX/')]
+              total=sum(i.file_size for i in entries)
+              largest=sorted(entries,key=lambda i:i.file_size,reverse=True)[:20]
+              print(f'entries={len(entries)} expanded_bytes={total:,} free_bytes={shutil.disk_usage(".").free:,}')
+              for i in largest: print(f'{i.file_size:>14,}  {i.filename}')
+              if total > shutil.disk_usage('.').free * 0.75:
+                  raise SystemExit('Archive expansion exceeds 75% of available runner disk; refusing unsafe extraction')
+              z.extractall('extracted')
+          PY
+          df -h .
           for depth in 1 2 3; do
             while IFS= read -r z; do
               d="${z%.zip}.expanded"
