@@ -64,6 +64,34 @@ jobs:
           find extracted -type d -name '*.xcodeproj' -print | head -200
           find extracted -type d -name '*.xcworkspace' -print | head -200
 
+      - name: Capture original data-reader implementation for repair
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p data-reader-diagnostic
+          for NAME in SandboxEscape.swift AppDataBrowserView.swift; do
+            while IFS= read -r FILE; do
+              DEST="data-reader-diagnostic/${NAME%.swift}-$(echo "$FILE" | shasum | cut -c1-8).swift"
+              cp "$FILE" "$DEST"
+              echo "Captured $FILE -> $DEST"
+            done < <(find extracted -type f -name "$NAME" -not -path '*/__MACOSX/*')
+          done
+          find extracted -type f -name '*.swift' -not -path '*/__MACOSX/*' | grep -Ei 'sandbox|file|data|browser|access|container' | while read -r FILE; do
+            DEST="data-reader-diagnostic/$(basename "$(dirname "$FILE")")-$(basename "$FILE")"
+            cp "$FILE" "$DEST" 2>/dev/null || true
+          done
+          find data-reader-diagnostic -type f -maxdepth 1 -print
+
+      - name: Upload original data-reader sources
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SASUKE-data-reader-source-diagnostic
+          path: data-reader-diagnostic/
+          if-no-files-found: warn
+          retention-days: 2
+
       - name: Apply targeted SwiftUI compatibility fix
         shell: bash
         run: |
