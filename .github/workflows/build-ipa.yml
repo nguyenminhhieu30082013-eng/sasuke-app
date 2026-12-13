@@ -114,28 +114,39 @@ jobs:
           path.write_text(source)
           print(f"Applied SwiftUI Section builder syntax in {path}; original ZIP remains unchanged.")
 
-          # Restore the app-container root used by the sandbox browser after
-          # the latest source refactor removed its local declaration.
+          # Fix direct container enumeration without optional-binding parser ambiguity.
           sandbox_files = list(Path("extracted").rglob("SandboxEscape.swift"))
           if len(sandbox_files) != 1:
               raise SystemExit(f"Expected one SandboxEscape.swift, found {len(sandbox_files)}")
           sandbox_path = sandbox_files[0]
           sandbox_source = sandbox_path.read_text()
-          target = "let entries = try? FileManager.default.contentsOfDirectory(atPath: appDataRoot)"
-          if sandbox_source.count(target) != 1:
+          old_block = """        if candidates.count < 8,
+                   let entries = try? FileManager.default.contentsOfDirectory(atPath: appDataRoot) {
+                    for entry in entries where candidates.count < 8 {
+                        guard UUID(uuidString: entry) != nil else { continue }
+                        addDirectCandidate(
+                            path: (appDataRoot as NSString).appendingPathComponent(entry)
+                        )
+                    }
+                }"""
+          new_block = """        if candidates.count < 8 {
+                    let entries = (try? FileManager.default.contentsOfDirectory(
+                        atPath: ContainerStore.appDataRoot
+                    )) ?? []
+                    for entry in entries where candidates.count < 8 {
+                        guard UUID(uuidString: entry) != nil else { continue }
+                        addDirectCandidate(
+                            path: (ContainerStore.appDataRoot as NSString).appendingPathComponent(entry)
+                        )
+                    }
+                }"""
+          if sandbox_source.count(old_block) != 1:
               raise SystemExit(
-                  f"Expected one appDataRoot directory listing in {sandbox_path}, "
-                  f"found {sandbox_source.count(target)}"
+                  f"Expected one direct container enumeration block in {sandbox_path}, "
+                  f"found {sandbox_source.count(old_block)}"
               )
-          line_start = sandbox_source.rfind("\n", 0, sandbox_source.index(target)) + 1
-          indent = sandbox_source[line_start:sandbox_source.index(target)]
-          sandbox_source = (
-              sandbox_source[:line_start]
-              + indent + "let appDataRoot = NSHomeDirectory()\n"
-              + sandbox_source[line_start:]
-          )
-          sandbox_path.write_text(sandbox_source)
-          print(f"Restored appDataRoot to the app container root in {sandbox_path}.")
+          sandbox_path.write_text(sandbox_source.replace(old_block, new_block, 1))
+          print(f"Fixed direct container enumeration in {sandbox_path}.")
           PY
 
       - name: Inspect native patch import entry points
