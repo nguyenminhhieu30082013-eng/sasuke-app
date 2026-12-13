@@ -49,13 +49,18 @@ jobs:
             if ! find extracted -type f -name '*.zip' -not -path '*/__MACOSX/*' -print -quit | grep -q .; then
               break
             fi
-            # macOS ships Bash 3.2, which has no mapfile/readarray.
+            # Expand each archive exactly once beside its original location.
+            # Previously expanded ZIP files remain in the tree; a stable destination
+            # prevents the same source archive from being copied into duplicate trees.
             while IFS= read -r ZIPFILE; do
-              DEST="extracted/_expanded_${DEPTH}_$(basename "$(dirname "$ZIPFILE")")_$(basename "$ZIPFILE" .zip)"
+              DEST="${ZIPFILE%.zip}.expanded"
+              if [ -d "$DEST" ]; then
+                continue
+              fi
               mkdir -p "$DEST"
               echo "Expanding nested archive: $ZIPFILE -> $DEST"
               unzip -t "$ZIPFILE"
-              unzip -oq "$ZIPFILE" -d "$DEST"
+              unzip -q "$ZIPFILE" -d "$DEST"
             done < <(find extracted -type f -name '*.zip' -not -path '*/__MACOSX/*' -print)
           done
           echo "---- All discovered source files ----"
