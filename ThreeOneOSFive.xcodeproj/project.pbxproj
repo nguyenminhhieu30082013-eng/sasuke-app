@@ -395,7 +395,7 @@
 				);
 				MARKETING_VERSION = 2.3.11;
 				OTHER_LDFLAGS = "-lz -framework FileProvider";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.yangjiii.3105";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.devtinhbatluc.sasuke";
 				PRODUCT_NAME = 3105;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OBJC_BRIDGING_HEADER = "ThreeOneOSFive/ThreeOneOSFive-Bridging-Header.h";
@@ -429,7 +429,7 @@
 				);
 				MARKETING_VERSION = 2.3.11;
 				OTHER_LDFLAGS = "-lz -framework FileProvider";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.yangjiii.3105";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.devtinhbatluc.sasuke";
 				PRODUCT_NAME = 3105;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OBJC_BRIDGING_HEADER = "ThreeOneOSFive/ThreeOneOSFive-Bridging-Header.h";
