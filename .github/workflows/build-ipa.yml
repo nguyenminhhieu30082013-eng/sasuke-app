@@ -8,6 +8,7 @@ on:
       - 'SASUKE-source-fixed.zip'
       - 'Source-sasuke-update.zip'
       - 'sasuke-app-main.zip'
+      - 'sasuke-app-main-2.3.11-fixed.zip'
       - 'sasuke-app-main-2.3.9.zip'
       - 'sasuke-app-main-2.3.8-fixed.zip'
       - 'sasuke-app-main-2.3.7-fixed.zip'
@@ -35,7 +36,7 @@ jobs:
           set -euo pipefail
           mkdir -p extracted
           ARCHIVE=""
-          for CANDIDATE in sasuke-app-main-2.3.9.zip sasuke-app-main-2.3.8-fixed.zip sasuke-app-main-2.3.7-fixed.zip Source-sasuke-update.zip SASUKE-source-fixed.zip sasuke-app-main.zip; do
+          for CANDIDATE in sasuke-app-main-2.3.11-fixed.zip sasuke-app-main-2.3.9.zip sasuke-app-main-2.3.8-fixed.zip sasuke-app-main-2.3.7-fixed.zip Source-sasuke-update.zip SASUKE-source-fixed.zip sasuke-app-main.zip; do
             if [ -f "$CANDIDATE" ]; then ARCHIVE="$CANDIDATE"; break; fi
           done
           if [ -z "$ARCHIVE" ]; then
