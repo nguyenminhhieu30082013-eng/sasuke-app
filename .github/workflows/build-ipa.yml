@@ -117,43 +117,44 @@ jobs:
               raise SystemExit(f"Expected one SettingsView.swift, found {len(candidates)}")
           path = candidates[0]
           source = path.read_text()
-          old = 'Section(language.text("sandbox.title")) {'
-          if source.count(old) != 1:
-              raise SystemExit(f"Expected one sandbox Section initializer, found {source.count(old)}")
-
-          start = source.index(old)
-          open_brace = source.index("{", start)
-          depth = 0
-          in_string = False
-          escaped = False
-          close_brace = None
-          for i in range(open_brace, len(source)):
-              ch = source[i]
-              if in_string:
-                  if escaped:
-                      escaped = False
-                  elif ch == "\\\\":
-                      escaped = True
-                  elif ch == '"':
-                      in_string = False
-                  continue
-              if ch == '"':
-                  in_string = True
-              elif ch == "{":
-                  depth += 1
-              elif ch == "}":
-                  depth -= 1
-                  if depth == 0:
-                      close_brace = i
-                      break
-          if close_brace is None:
-              raise SystemExit("Could not find matching closing brace for sandbox Section")
-
-          body = source[open_brace + 1:close_brace]
-          header = ' header: { Text(language.text("sandbox.title")) }'
-          source = source[:start] + "Section {" + body + "}" + header + source[close_brace + 1:]
-          path.write_text(source)
-          print(f"Applied SwiftUI Section builder syntax in {path}; original ZIP remains unchanged.")
+          old = 'Section(language.text("sandbox.title")) {
+          if source.count(old) == 1:
+              start = source.index(old)
+              open_brace = source.index("{", start)
+              depth = 0
+              in_string = False
+              escaped = False
+              close_brace = None
+              for i in range(open_brace, len(source)):
+                  ch = source[i]
+                  if in_string:
+                      if escaped:
+                          escaped = False
+                      elif ch == "\\\\":
+                          escaped = True
+                      elif ch == '"':
+                          in_string = False
+                      continue
+                  if ch == '"':
+                      in_string = True
+                  elif ch == "{":
+                      depth += 1
+                  elif ch == "}":
+                      depth -= 1
+                      if depth == 0:
+                          close_brace = i
+                          break
+              if close_brace is None:
+                  raise SystemExit("Could not find matching closing brace for sandbox Section")
+              body = source[open_brace + 1:close_brace]
+              header = ' header: { Text(language.text("sandbox.title")) }'
+              source = source[:start] + "Section {" + body + "}" + header + source[close_brace + 1:]
+              path.write_text(source)
+              print(f"Applied SwiftUI Section builder syntax in {path}; original ZIP remains unchanged.")
+          elif 'sandbox.title' in source:
+              print(f"Source {path} already uses a different sandbox Section form; leaving it unchanged.")
+          else:
+              raise SystemExit(f"Could not locate sandbox.title in {path}; refusing an unsafe rewrite.")
 
           # Repair the actual source form: appDataRoot is a String, not an optional.
           # Declare it inside the count guard, then read the directory with a safe fallback.
