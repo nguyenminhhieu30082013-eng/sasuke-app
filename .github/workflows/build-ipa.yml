@@ -113,6 +113,29 @@ jobs:
           source = source[:start] + "Section {" + body + "}" + header + source[close_brace + 1:]
           path.write_text(source)
           print(f"Applied SwiftUI Section builder syntax in {path}; original ZIP remains unchanged.")
+
+          # Restore the app-container root used by the sandbox browser after
+          # the latest source refactor removed its local declaration.
+          sandbox_files = list(Path("extracted").rglob("SandboxEscape.swift"))
+          if len(sandbox_files) != 1:
+              raise SystemExit(f"Expected one SandboxEscape.swift, found {len(sandbox_files)}")
+          sandbox_path = sandbox_files[0]
+          sandbox_source = sandbox_path.read_text()
+          target = "let entries = try? FileManager.default.contentsOfDirectory(atPath: appDataRoot)"
+          if sandbox_source.count(target) != 1:
+              raise SystemExit(
+                  f"Expected one appDataRoot directory listing in {sandbox_path}, "
+                  f"found {sandbox_source.count(target)}"
+              )
+          line_start = sandbox_source.rfind("\n", 0, sandbox_source.index(target)) + 1
+          indent = sandbox_source[line_start:sandbox_source.index(target)]
+          sandbox_source = (
+              sandbox_source[:line_start]
+              + indent + "let appDataRoot = NSHomeDirectory()\n"
+              + sandbox_source[line_start:]
+          )
+          sandbox_path.write_text(sandbox_source)
+          print(f"Restored appDataRoot to the app container root in {sandbox_path}.")
           PY
 
       - name: Inspect native patch import entry points
