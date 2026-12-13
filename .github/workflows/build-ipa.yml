@@ -122,29 +122,29 @@ jobs:
               raise SystemExit(f"Expected one SandboxEscape.swift, found {len(sandbox_files)}")
           sandbox_path = sandbox_files[0]
           sandbox_source = sandbox_path.read_text()
-          pattern = r'(?m)^(\\s*)if candidates\\.count < 8,\\s*let entries = try\\? FileManager\\.default\\.contentsOfDirectory\\(atPath: appDataRoot\\) \\{'
+          pattern = r'(?m)^(\s*)if candidates\.count < 8,\s*let entries = try\? FileManager\.default\.contentsOfDirectory\(atPath: appDataRoot\) \{'
           def repair(match):
               indent = match.group(1)
               return (
-                  indent + "if candidates.count < 8 {\\n"
-                  + indent + "    let appDataRoot = NSHomeDirectory()\\n"
+                  indent + "if candidates.count < 8 {\n"
+                  + indent + "    let appDataRoot = NSHomeDirectory()\n"
                   + indent + "    let entries = (try? FileManager.default.contentsOfDirectory(atPath: appDataRoot)) ?? []"
               )
           sandbox_source, count = re.subn(pattern, repair, sandbox_source, count=1)
           if count != 1:
               lines = sandbox_source.splitlines()
-              context = "\\n".join(
+              context = "\n".join(
                   f"{i+1}: {line}" for i, line in enumerate(lines)
                   if "candidates.count" in line or "appDataRoot" in line or "contentsOfDirectory" in line
               )
               raise SystemExit(
-                  f"Expected the actual directory-enumeration block once in {sandbox_path}, found {count}.\\n{context}"
+                  f"Expected the actual directory-enumeration block once in {sandbox_path}, found {count}.\n{context}"
               )
           sandbox_path.write_text(sandbox_source)
           print(f"Repaired directory enumeration in {sandbox_path}.")
           for number, line in enumerate(sandbox_source.splitlines(), 1):
               if "if candidates.count < 8 {" in line:
-                  print("\\n".join(f"{i}: {sandbox_source.splitlines()[i-1]}" for i in range(number, min(number+8, len(sandbox_source.splitlines())+1))))
+                  print("\n".join(f"{i}: {sandbox_source.splitlines()[i-1]}" for i in range(number, min(number+8, len(sandbox_source.splitlines())+1))))
                   break
           PY
 
