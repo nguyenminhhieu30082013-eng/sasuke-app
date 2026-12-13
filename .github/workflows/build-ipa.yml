@@ -117,7 +117,7 @@ jobs:
               raise SystemExit(f"Expected one SettingsView.swift, found {len(candidates)}")
           path = candidates[0]
           source = path.read_text()
-          old = 'Section(language.text("sandbox.title")) {
+          old = 'Section(language.text("sandbox.title")) {'
           if source.count(old) == 1:
               start = source.index(old)
               open_brace = source.index("{", start)
