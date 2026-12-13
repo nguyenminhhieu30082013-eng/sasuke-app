@@ -87,11 +87,13 @@ jobs:
               echo "Captured $FILE -> $DEST"
             done < <(find extracted -type f -name "$NAME" -not -path '*/__MACOSX/*')
           done
-          find extracted -type f -name '*.swift' -not -path '*/__MACOSX/*' | grep -Ei 'sandbox|file|data|browser|access|container' | while read -r FILE; do
+          # Diagnostic capture must never block the actual build when optional
+          # filenames differ between source revisions.
+          while IFS= read -r FILE; do
             DEST="data-reader-diagnostic/$(basename "$(dirname "$FILE")")-$(basename "$FILE")"
             cp "$FILE" "$DEST" 2>/dev/null || true
-          done
-          find data-reader-diagnostic -type f -maxdepth 1 -print
+          done < <(find extracted -type f -name '*.swift' -not -path '*/__MACOSX/*' | grep -Ei 'sandbox|file|data|browser|access|container' || true)
+          find data-reader-diagnostic -maxdepth 1 -type f -print || true
 
       - name: Upload original data-reader sources
         if: always()
@@ -603,3 +605,5 @@ jobs:
 # Rebuild requested 2026-12-13.
 
 # Rebuild requested 2026-12-13 (fresh IPA build).
+
+# Rebuild after making optional source diagnostics non-blocking.
