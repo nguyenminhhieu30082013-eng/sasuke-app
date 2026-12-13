@@ -48,17 +48,24 @@ jobs:
           mkdir -p extracted
           unzip -q "$ARCHIVE" -d extracted
 
-          # The repository archive may itself contain a second Source-3105-app.zip.
-          # Expand that nested source archive so subsequent source/project discovery
-          # runs against the actual 3105 files rather than the wrapper directory.
-          INNER_ARCHIVE="$(find extracted -type f -name 'Source-3105-app.zip' -print -quit)"
+          # The repository ZIP is a wrapper. Expand the actual source archive
+          # (Source-sasuke-update.zip) wherever it is nested inside that wrapper.
+          INNER_ARCHIVE="$(find extracted -type f \( -name 'Source-sasuke-update.zip' -o -name 'SASUKE-source-fixed.zip' -o -name 'Source-3105-app.zip' \) -print -quit)"
           if [ -n "$INNER_ARCHIVE" ]; then
             echo "Found nested source archive: $INNER_ARCHIVE"
-            mkdir -p extracted/_nested_3105_source
+            mkdir -p extracted/_nested_source
             unzip -t "$INNER_ARCHIVE"
-            unzip -q "$INNER_ARCHIVE" -d extracted/_nested_3105_source
+            unzip -q "$INNER_ARCHIVE" -d extracted/_nested_source
           else
-            echo "No nested Source-3105-app.zip found; using extracted source tree."
+            echo "No nested source archive found; using extracted source tree."
+          fi
+          echo "---- Confirm native Swift/Xcode source files ----"
+          SWIFT_COUNT="$(find extracted -type f -name '*.swift' -not -path '*/__MACOSX/*' | wc -l | tr -d ' ')"
+          echo "Swift source count: $SWIFT_COUNT"
+          if [ "$SWIFT_COUNT" -eq 0 ]; then
+            echo "::error::No Swift source files found after expanding the nested source archive."
+            find extracted -maxdepth 5 -type f -print | head -250
+            exit 1
           fi
 
           echo "---- Swift/Xcode source discovery after archive expansion ----"
