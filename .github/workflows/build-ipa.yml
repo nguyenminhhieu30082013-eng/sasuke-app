@@ -16,6 +16,8 @@ on:
       - 'FFVN.jpg'
       - 'Patches/**'
       - 'scripts/prepare_ffvn_dashboard.py'
+      - 'ThreeOneOSFive.xcodeproj/**'
+      - 'ThreeOneOSFive/Info.plist'
       - '.github/workflows/build-ipa.yml'
   workflow_dispatch:
 
@@ -633,12 +635,20 @@ jobs:
           fi
           find "$PATCH_BUNDLE_DIR" -maxdepth 1 -type f -print
 
-          /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.devtinhbatluc.sasuke' "$APP/Info.plist"
-          /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName SASUKE' "$APP/Info.plist"
-          /usr/libexec/PlistBuddy -c 'Set :CFBundleName SASUKE' "$APP/Info.plist"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "com.devtinhbatluc.sasuke"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist")" = "SASUKE"
+          # Set and verify the identifier on the exact .app that will be packaged.
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.devtinhbatluc.sasuke' "$BUNDLE_APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName SASUKE' "$BUNDLE_APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleName SASUKE' "$BUNDLE_APP/Info.plist"
+          APP_BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$BUNDLE_APP/Info.plist")"
+          test "$APP_BUNDLE_ID" = "com.devtinhbatluc.sasuke"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$BUNDLE_APP/Info.plist")" = "SASUKE"
+          echo "Verified packaged app bundle identifier: $APP_BUNDLE_ID"
           (cd build && /usr/bin/zip -qr SASUKE.ipa Payload)
+          # Validate the identifier again from the final IPA archive.
+          unzip -p build/SASUKE.ipa Payload/*.app/Info.plist > build/packaged-Info.plist
+          FINAL_BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build/packaged-Info.plist)"
+          test "$FINAL_BUNDLE_ID" = "com.devtinhbatluc.sasuke"
+          echo "Verified final IPA bundle identifier: $FINAL_BUNDLE_ID"
           echo "ipa=build/SASUKE.ipa" >> "$GITHUB_OUTPUT"
 
       - name: Upload unsigned IPA
