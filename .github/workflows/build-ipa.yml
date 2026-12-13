@@ -164,7 +164,7 @@ jobs:
               raise SystemExit(f"Expected one SandboxEscape.swift, found {len(sandbox_files)}")
           sandbox_path = sandbox_files[0]
           sandbox_source = sandbox_path.read_text()
-          pattern = r'(?m)^(\s*)if candidates\.count < 8,\s*let entries = try\? FileManager\.default\.contentsOfDirectory\(atPath: appDataRoot\) \{'
+          pattern = r'(?m)^(\s*)if candidates\.count < 8,\s*let entries = try\? FileManager\.default\.contentsOfDirectory\(atPath: ContainerStore\.appDataRoot\) \{'
           def repair(match):
               indent = match.group(1)
               return (
