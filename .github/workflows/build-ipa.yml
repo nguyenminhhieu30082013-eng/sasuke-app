@@ -1,0 +1,78 @@
+name: Build SASUKE IPA (latest source)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sasuke-app-main.zip'
+      - 'sasuke.PNG'
+      - '.github/workflows/build-ipa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and locate native Xcode project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s sasuke-app-main.zip
+          mkdir -p extracted
+          unzip -t sasuke-app-main.zip
+          unzip -q sasuke-app-main.zip -d extracted
+          for depth in 1 2 3; do
+            while IFS= read -r z; do
+              d="${z%.zip}.expanded"
+              if [ ! -d "$d" ]; then mkdir -p "$d"; unzip -t "$z"; unzip -q "$z" -d "$d"; fi
+            done < <(find extracted -type f -name '*.zip' -not -path '*/__MACOSX/*')
+          done
+          PROJECT="$(find extracted -name '*.xcodeproj' -not -path '*/__MACOSX/*' -print -quit)"
+          WORKSPACE="$(find extracted -name '*.xcworkspace' -not -path '*/__MACOSX/*' -print -quit)"
+          SPEC="$(find extracted -name project.yml -not -path '*/__MACOSX/*' -print -quit)"
+          if [ -n "$SPEC" ]; then brew install xcodegen; xcodegen generate --spec "$SPEC"; fi
+          PROJECT="$(find extracted -name '*.xcodeproj' -not -path '*/__MACOSX/*' -print -quit)"
+          WORKSPACE="$(find extracted -name '*.xcworkspace' -not -path '*/__MACOSX/*' -print -quit)"
+          SWIFT_COUNT="$(find extracted -type f -name '*.swift' -not -path '*/__MACOSX/*' | wc -l | tr -d ' ')"
+          if [ "$SWIFT_COUNT" -lt 5 ] || { [ -z "$PROJECT" ] && [ -z "$WORKSPACE" ]; }; then
+            echo "::error::Latest ZIP does not contain a complete native iOS project (Swift files and Xcode project/workspace)."
+            find extracted -maxdepth 5 -type f | head -250
+            exit 1
+          fi
+          if [ -n "$WORKSPACE" ]; then
+            echo "KIND=workspace" >> "$GITHUB_ENV"
+            echo "PROJECT_PATH=$WORKSPACE" >> "$GITHUB_ENV"
+          else
+            echo "KIND=project" >> "$GITHUB_ENV"
+            echo "PROJECT_PATH=$PROJECT" >> "$GITHUB_ENV"
+          fi
+      - name: Build unsigned IPA from uploaded source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$KIND" = workspace ]; then LIST="$(xcodebuild -list -json -workspace "$PROJECT_PATH")"; else LIST="$(xcodebuild -list -json -project "$PROJECT_PATH")"; fi
+          SCHEME="$(printf '%s' "$LIST" | python3 -c 'import json,sys; d=json.load(sys.stdin); x=d.get("workspace",d.get("project",{})); a=x.get("schemes",[]); print(a[0] if a else "")')"
+          test -n "$SCHEME" || { echo "::error::No shared Xcode scheme"; exit 1; }
+          mkdir -p build
+          if [ "$KIND" = workspace ]; then
+            xcodebuild -workspace "$PROJECT_PATH" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData PRODUCT_BUNDLE_IDENTIFIER=com.devtinhbatluc.sasuke INFOPLIST_KEY_CFBundleIdentifier=com.devtinhbatluc.sasuke INFOPLIST_KEY_CFBundleDisplayName=SASUKE CODE_SIGNING_ALLOWED=NO build
+          else
+            xcodebuild -project "$PROJECT_PATH" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData PRODUCT_BUNDLE_IDENTIFIER=com.devtinhbatluc.sasuke INFOPLIST_KEY_CFBundleIdentifier=com.devtinhbatluc.sasuke INFOPLIST_KEY_CFBundleDisplayName=SASUKE CODE_SIGNING_ALLOWED=NO build
+          fi
+          APP="$(find build/DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP" || { echo "::error::Xcode produced no .app"; exit 1; }
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          BUNDLE_APP="build/Payload/$(basename "$APP")"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.devtinhbatluc.sasuke' "$BUNDLE_APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName SASUKE' "$BUNDLE_APP/Info.plist"
+          (cd build && zip -qr SASUKE.ipa Payload)
+          unzip -p build/SASUKE.ipa Payload/*.app/Info.plist > build/verify.plist
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build/verify.plist)" = com.devtinhbatluc.sasuke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SASUKE-latest-source-unsigned-IPA
+          path: build/SASUKE.ipa
+          retention-days: 7
