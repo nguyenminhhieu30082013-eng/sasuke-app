@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -506,6 +506,40 @@ jobs:
           done
           echo "===== PROJECT SOURCES / BUILD SETTINGS ====="
           grep -nE 'ContentView.swift|App.swift|SWIFT_VERSION|IPHONEOS_DEPLOYMENT_TARGET|INFOPLIST' "$(find extracted -name project.pbxproj -print -quit)" | head -100
+
+      - name: Publish native Swift and Xcode source at repository root
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT_FILE="$(find extracted -path '*/ThreeOneOSFive.xcodeproj/project.pbxproj' -print -quit)"
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "::error::Cannot publish native source: Xcode project file is missing."
+            exit 1
+          fi
+          SOURCE_ROOT="$(dirname "$(dirname "$PROJECT_FILE")")"
+          test -d "$SOURCE_ROOT/ThreeOneOSFive"
+          echo "Publishing native project from: $SOURCE_ROOT"
+          # Keep repository automation, uploaded source archives and existing root
+          # assets intact. Copy the complete native project hierarchy into the
+          # repository root; never replace an existing root file silently.
+          rsync -a --ignore-existing \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='*.zip' \
+            "$SOURCE_ROOT/" "$GITHUB_WORKSPACE/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . \
+            ':!extracted' ':!build' ':!data-reader-diagnostic' \
+            ':!.github' ':!scripts' ':!*.zip' \
+            ':!sasuke.PNG' ':!FFVN.jpg'
+          if git diff --cached --quiet; then
+            echo "Native source is already present at repository root; no commit needed."
+          else
+            git commit -m "Publish native Swift and Xcode source at repository root"
+            git push origin HEAD:main
+            echo "Published native source files to main."
+          fi
 
       - name: Locate or generate Xcode project
         id: locate
