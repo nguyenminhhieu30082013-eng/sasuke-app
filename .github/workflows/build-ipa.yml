@@ -611,3 +611,5 @@ jobs:
 # Rebuild after making optional source diagnostics non-blocking.
 
 # Rebuild requested 2026-12-13 (repeat IPA build; app source unchanged).
+
+# Rebuild requested 2026-12-13: verify complete native 3105 functionality in SASUKE IPA.
