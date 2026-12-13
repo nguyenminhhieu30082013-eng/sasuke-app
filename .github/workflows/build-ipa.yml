@@ -606,3 +606,5 @@ jobs:
 # Rebuild requested 2026-12-13 (fresh IPA build).
 
 # Rebuild after making optional source diagnostics non-blocking.
+
+# Rebuild requested 2026-12-13 (repeat IPA build; app source unchanged).
