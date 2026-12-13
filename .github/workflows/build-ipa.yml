@@ -7,6 +7,7 @@ on:
     paths:
       - 'SASUKE-source-fixed.zip'
       - 'Source-sasuke-update.zip'
+      - 'sasuke-app-main.zip'
       - 'sasuke.PNG'
       - 'FFVN.jpg'
       - 'Patches/**'
@@ -33,8 +34,10 @@ jobs:
             ARCHIVE="Source-sasuke-update.zip"
           elif [ -f "SASUKE-source-fixed.zip" ]; then
             ARCHIVE="SASUKE-source-fixed.zip"
+          elif [ -f "sasuke-app-main.zip" ]; then
+            ARCHIVE="sasuke-app-main.zip"
           else
-            echo "::error::Neither Source-sasuke-update.zip nor SASUKE-source-fixed.zip was found."
+            echo "::error::No supported SASUKE source archive was found (Source-sasuke-update.zip, SASUKE-source-fixed.zip, sasuke-app-main.zip)."
             find . -maxdepth 3 -type f -print
             exit 1
           fi
