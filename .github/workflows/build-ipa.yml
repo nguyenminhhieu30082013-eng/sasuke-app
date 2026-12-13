@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'SASUKE-source-fixed.zip'
       - 'sasuke-app-main-2.4.1.zip'
       - 'Source-3105-app.zip'
       - 'sasuke-app-main.zip'
@@ -22,7 +23,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -s sasuke-app-main-2.4.1.zip ]; then SOURCE_ZIP=sasuke-app-main-2.4.1.zip; elif [ -s Source-3105-app.zip ]; then SOURCE_ZIP=Source-3105-app.zip; elif [ -s sasuke-app-main.zip ]; then SOURCE_ZIP=sasuke-app-main.zip; else echo '::error::No supported source ZIP found'; ls -lah; exit 1; fi
+          if [ -s SASUKE-source-fixed.zip ]; then SOURCE_ZIP=SASUKE-source-fixed.zip; elif [ -s sasuke-app-main-2.4.1.zip ]; then SOURCE_ZIP=sasuke-app-main-2.4.1.zip; elif [ -s Source-3105-app.zip ]; then SOURCE_ZIP=Source-3105-app.zip; elif [ -s sasuke-app-main.zip ]; then SOURCE_ZIP=sasuke-app-main.zip; else echo '::error::No supported source ZIP found'; ls -lah; exit 1; fi
           echo "SOURCE_ZIP=$SOURCE_ZIP" >> "$GITHUB_ENV"
           echo "=== Runner disk before extraction ==="
           df -h .
@@ -31,7 +32,7 @@ jobs:
           python3 - <<'PY'
           import zipfile, shutil, os
           import os
-          p='sasuke-app-main-2.4.1.zip' if os.path.exists('sasuke-app-main-2.4.1.zip') else ('Source-3105-app.zip' if os.path.exists('Source-3105-app.zip') else 'sasuke-app-main.zip')
+          p='SASUKE-source-fixed.zip' if os.path.exists('SASUKE-source-fixed.zip') else ('sasuke-app-main-2.4.1.zip' if os.path.exists('sasuke-app-main-2.4.1.zip') else ('Source-3105-app.zip' if os.path.exists('Source-3105-app.zip') else 'sasuke-app-main.zip'))
           with zipfile.ZipFile(p) as z:
               entries=[i for i in z.infolist() if not i.is_dir() and not i.filename.startswith('__MACOSX/')]
               total=sum(i.file_size for i in entries)
