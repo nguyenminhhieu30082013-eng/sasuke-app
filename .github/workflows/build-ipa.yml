@@ -609,8 +609,8 @@ jobs:
           PROFILE_PLIST="$RUNNER_TEMP/profile.plist"
           ENTITLEMENTS="$RUNNER_TEMP/entitlements.plist"
           mkdir -p "$RUNNER_TEMP"
-          printf '%s' "$IOS_P12_BASE64" | base64 --decode > "$CERT_PATH"
-          printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
+          printf '%s' "$IOS_P12_BASE64" | base64 -D > "$CERT_PATH"
+          printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | base64 -D > "$PROFILE_PATH"
 
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
@@ -623,26 +623,40 @@ jobs:
           python3 - "$PROFILE_PLIST" "$ENTITLEMENTS" <<'PY'
           import plistlib, sys
           profile = plistlib.load(open(sys.argv[1], "rb"))
+          from datetime import datetime, timezone
           entitlements = profile.get("Entitlements", {})
           app_id = entitlements.get("application-identifier", "")
           expected = "com.tinhbatlucdev.app"
           if not app_id.endswith("." + expected) or "*" in app_id:
               raise SystemExit(
                   f"Provisioning Profile App ID không khớp: {app_id!r}; "
-                  f"cần App ID rõ ràng <TeamID>.{expected}, không wildcard."
+                  f"cần App ID rõ ràng <Prefix>.{expected}, không wildcard."
               )
+          expiration = profile.get("ExpirationDate")
+          if not expiration or expiration.replace(tzinfo=timezone.utc) <= datetime.now(timezone.utc):
+              raise SystemExit("Provisioning Profile đã hết hạn hoặc thiếu ngày hết hạn.")
+          if not profile.get("TeamIdentifier"):
+              raise SystemExit("Provisioning Profile thiếu TeamIdentifier.")
           if entitlements.get("get-task-allow") is True:
-              print("Cảnh báo: profile cho phép debug; nên dùng Apple Distribution profile cho phát hành.")
+              print("Đã nhận profile Development hợp lệ; profile Distribution cũng được hỗ trợ.")
+          else:
+              print("Đã nhận profile Distribution/Ad Hoc hợp lệ.")
           plistlib.dump(entitlements, open(sys.argv[2], "wb"))
           print("Validated explicit provisioning App ID:", app_id)
+          print("Accepted Team ID(s):", ", ".join(profile.get("TeamIdentifier", [])))
           print("Provisioning profile UUID:", profile.get("UUID", "unknown"))
+          print("Provisioning profile expires:", expiration.isoformat())
           PY
 
-          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" | awk '/[0-9A-F]{40}/ {print $2; exit}')"
+          # Accept any valid Apple code-signing identity imported from the supplied P12
+          # (Apple Development or Apple Distribution). The provisioning profile must
+          # authorize the same explicit bundle ID; codesign verifies certificate/profile compatibility.
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" | sed -nE 's/.* ([0-9A-F]{40}) ".*/\1/p' | head -n 1)"
           if [ -z "$IDENTITY" ]; then
-            echo "::error::Không tìm thấy Apple signing identity trong file P12."
+            echo "::error::P12 không chứa chứng chỉ ký mã hợp lệ (Apple Development hoặc Apple Distribution)."
             exit 1
           fi
+          echo "Using valid code-signing identity: $IDENTITY"
 
           APP="$(find build/DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
           test -n "$APP"
