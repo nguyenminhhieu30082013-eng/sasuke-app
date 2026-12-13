@@ -510,29 +510,42 @@ jobs:
       - name: Publish native Swift and Xcode source at repository root
         shell: bash
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           PROJECT_FILE="$(find extracted -path '*/ThreeOneOSFive.xcodeproj/project.pbxproj' -print -quit)"
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "::error::Cannot publish native source: Xcode project file is missing."
-            exit 1
-          fi
+          test -n "$PROJECT_FILE"
           SOURCE_ROOT="$(dirname "$(dirname "$PROJECT_FILE")")"
           test -d "$SOURCE_ROOT/ThreeOneOSFive"
           echo "Publishing native project from: $SOURCE_ROOT"
-          # Keep repository automation, uploaded source archives and existing root
-          # assets intact. Copy the complete native project hierarchy into the
-          # repository root; never replace an existing root file silently.
-          rsync -a --ignore-existing \
-            --exclude='.git/' \
-            --exclude='.github/' \
-            --exclude='*.zip' \
-            "$SOURCE_ROOT/" "$GITHUB_WORKSPACE/"
+          python3 - "$SOURCE_ROOT" "$GITHUB_WORKSPACE" <<'PY'
+          from pathlib import Path
+          import shutil, subprocess, sys
+          source = Path(sys.argv[1])
+          destination = Path(sys.argv[2])
+          copied = []
+          for path in source.rglob("*"):
+              if not path.is_file():
+                  continue
+              rel = path.relative_to(source)
+              if any(part in {".git", ".github", "__MACOSX"} for part in rel.parts):
+                  continue
+              if path.suffix.lower() == ".zip":
+                  continue
+              target = destination / rel
+              if target.exists():
+                  continue
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(path, target)
+              copied.append(rel.as_posix())
+          if not copied:
+              print("No new source files needed copying.")
+          else:
+              subprocess.run(["git", "add", "--", *copied], cwd=destination, check=True)
+          print(f"Copied {len(copied)} native source files to repository root.")
+          print("Xcode projects:", [str(p.relative_to(destination)) for p in destination.glob("*.xcodeproj/project.pbxproj")])
+          print("Swift files at root tree:", sum(1 for p in destination.rglob("*.swift") if "extracted" not in p.parts and ".git" not in p.parts))
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- . \
-            ':!extracted' ':!build' ':!data-reader-diagnostic' \
-            ':!.github' ':!scripts' ':!*.zip' \
-            ':!sasuke.PNG' ':!FFVN.jpg'
           if git diff --cached --quiet; then
             echo "Native source is already present at repository root; no commit needed."
           else
