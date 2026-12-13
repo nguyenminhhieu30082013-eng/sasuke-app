@@ -46,15 +46,17 @@ jobs:
           # Expand every nested ZIP, not only archives with a presumed filename.
           # This preserves the uploaded source hierarchy and finds the actual project.
           for DEPTH in 1 2 3; do
-            mapfile -t ZIPS < <(find extracted -type f -name '*.zip' -not -path '*/__MACOSX/*' -print)
-            [ "${#ZIPS[@]}" -gt 0 ] || break
-            for ZIPFILE in "${ZIPS[@]}"; do
+            if ! find extracted -type f -name '*.zip' -not -path '*/__MACOSX/*' -print -quit | grep -q .; then
+              break
+            fi
+            # macOS ships Bash 3.2, which has no mapfile/readarray.
+            while IFS= read -r ZIPFILE; do
               DEST="extracted/_expanded_${DEPTH}_$(basename "$(dirname "$ZIPFILE")")_$(basename "$ZIPFILE" .zip)"
               mkdir -p "$DEST"
               echo "Expanding nested archive: $ZIPFILE -> $DEST"
               unzip -t "$ZIPFILE"
               unzip -q "$ZIPFILE" -d "$DEST"
-            done
+            done < <(find extracted -type f -name '*.zip' -not -path '*/__MACOSX/*' -print)
           done
           echo "---- All discovered source files ----"
           find extracted -type f \( -name '*.swift' -o -name 'project.pbxproj' -o -name 'project.yml' \) -print | head -500
