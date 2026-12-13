@@ -114,29 +114,38 @@ jobs:
           path.write_text(source)
           print(f"Applied SwiftUI Section builder syntax in {path}; original ZIP remains unchanged.")
 
-          # Make the appDataRoot declaration unconditional; it is a non-optional String.
+          # Repair the actual source form: appDataRoot is a String, not an optional.
+          # Declare it inside the count guard, then read the directory with a safe fallback.
           import re
           sandbox_files = list(Path("extracted").rglob("SandboxEscape.swift"))
           if len(sandbox_files) != 1:
               raise SystemExit(f"Expected one SandboxEscape.swift, found {len(sandbox_files)}")
           sandbox_path = sandbox_files[0]
           sandbox_source = sandbox_path.read_text()
-          pattern = r'if\\s+candidates\\.count\\s*<\\s*8\\s*,\\s*let\\s+appDataRoot\\s*=\\s*([^\\n{]+)\\s*\\{'
-          matches = list(re.finditer(pattern, sandbox_source))
-          if len(matches) != 1:
-              lines = sandbox_source.splitlines()
-              context = "\\n".join(f"{i+1}: {line}" for i, line in enumerate(lines) if "candidates.count" in line or "appDataRoot" in line)
-              raise SystemExit(
-                  f"Expected one non-optional appDataRoot conditional in {sandbox_path}, found {len(matches)}.\\n{context}"
+          pattern = r'(?m)^(\\s*)if candidates\\.count < 8,\\s*let entries = try\\? FileManager\\.default\\.contentsOfDirectory\\(atPath: appDataRoot\\) \\{'
+          def repair(match):
+              indent = match.group(1)
+              return (
+                  indent + "if candidates.count < 8 {\\n"
+                  + indent + "    let appDataRoot = NSHomeDirectory()\\n"
+                  + indent + "    let entries = (try? FileManager.default.contentsOfDirectory(atPath: appDataRoot)) ?? []"
               )
-          sandbox_source = re.sub(
-              pattern,
-              lambda m: "if candidates.count < 8 {\\n            let appDataRoot = " + m.group(1).strip(),
-              sandbox_source,
-              count=1
-          )
+          sandbox_source, count = re.subn(pattern, repair, sandbox_source, count=1)
+          if count != 1:
+              lines = sandbox_source.splitlines()
+              context = "\\n".join(
+                  f"{i+1}: {line}" for i, line in enumerate(lines)
+                  if "candidates.count" in line or "appDataRoot" in line or "contentsOfDirectory" in line
+              )
+              raise SystemExit(
+                  f"Expected the actual directory-enumeration block once in {sandbox_path}, found {count}.\\n{context}"
+              )
           sandbox_path.write_text(sandbox_source)
-          print(f"Fixed non-optional appDataRoot binding in {sandbox_path}.")
+          print(f"Repaired directory enumeration in {sandbox_path}.")
+          for number, line in enumerate(sandbox_source.splitlines(), 1):
+              if "if candidates.count < 8 {" in line:
+                  print("\\n".join(f"{i}: {sandbox_source.splitlines()[i-1]}" for i in range(number, min(number+8, len(sandbox_source.splitlines())+1))))
+                  break
           PY
 
       - name: Inspect native patch import entry points
