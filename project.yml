@@ -1,6 +1,6 @@
 name: SASUKE
 options:
-  bundleIdPrefix: com.tinhbatluc
+  bundleIdPrefix: com.devtinhbatluc
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
@@ -24,7 +24,7 @@ targets:
       - path: Sources/SASUKEApp/WQFilesSafeManager.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.tinhbatluc.sasuke
+        PRODUCT_BUNDLE_IDENTIFIER: com.devtinhbatluc.sasuke
         PRODUCT_NAME: SASUKE
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
