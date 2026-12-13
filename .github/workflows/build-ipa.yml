@@ -651,6 +651,22 @@ jobs:
           # Accept any valid Apple code-signing identity imported from the supplied P12
           # (Apple Development or Apple Distribution). The provisioning profile must
           # authorize the same explicit bundle ID; codesign verifies certificate/profile compatibility.
+          # Confirm the certificate carried by the P12 is explicitly authorized by this profile.
+          CERT_PEM="$RUNNER_TEMP/distribution-cert.pem"
+          CERT_DER="$RUNNER_TEMP/distribution-cert.der"
+          openssl pkcs12 -in "$CERT_PATH" -passin env:IOS_P12_PASSWORD -clcerts -nokeys -out "$CERT_PEM"
+          openssl x509 -in "$CERT_PEM" -outform DER -out "$CERT_DER"
+          python3 - "$PROFILE_PLIST" "$CERT_DER" <<'PY'
+          import hashlib, plistlib, sys
+          profile = plistlib.load(open(sys.argv[1], "rb"))
+          certificate = open(sys.argv[2], "rb").read()
+          fingerprint = hashlib.sha256(certificate).hexdigest()
+          allowed = profile.get("DeveloperCertificates", [])
+          if not any(hashlib.sha256(item).hexdigest() == fingerprint for item in allowed):
+              raise SystemExit("Chứng chỉ trong P12 không nằm trong DeveloperCertificates của provisioning profile.")
+          print("Verified: P12 certificate is authorized by the provisioning profile.")
+          PY
+
           IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" | sed -nE 's/.* ([0-9A-F]{40}) ".*/\1/p' | head -n 1)"
           if [ -z "$IDENTITY" ]; then
             echo "::error::P12 không chứa chứng chỉ ký mã hợp lệ (Apple Development hoặc Apple Distribution)."
