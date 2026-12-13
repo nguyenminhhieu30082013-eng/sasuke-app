@@ -3,8 +3,10 @@ on:
   push:
     branches: [main]
     paths:
+      - 'Source-3105-app.zip'
       - 'sasuke-app-main.zip'
       - 'sasuke.PNG'
+      - 'FFVN.jpg'
       - '.github/workflows/build-ipa.yml'
   workflow_dispatch:
 permissions:
@@ -19,14 +21,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s sasuke-app-main.zip
+          if [ -s Source-3105-app.zip ]; then SOURCE_ZIP=Source-3105-app.zip; elif [ -s sasuke-app-main.zip ]; then SOURCE_ZIP=sasuke-app-main.zip; else echo '::error::No supported source ZIP found'; ls -lah; exit 1; fi
+          echo "SOURCE_ZIP=$SOURCE_ZIP" >> "$GITHUB_ENV"
           echo "=== Runner disk before extraction ==="
           df -h .
           echo "=== ZIP size and expansion report ==="
-          ls -lh sasuke-app-main.zip
+          ls -lh "$SOURCE_ZIP"
           python3 - <<'PY'
           import zipfile, shutil, os
-          p='sasuke-app-main.zip'
+          import os
+          p=os.environ.get('SOURCE_ZIP','Source-3105-app.zip')
+          if not os.path.exists(p): p='sasuke-app-main.zip'
           with zipfile.ZipFile(p) as z:
               entries=[i for i in z.infolist() if not i.is_dir() and not i.filename.startswith('__MACOSX/')]
               total=sum(i.file_size for i in entries)
@@ -71,7 +76,7 @@ jobs:
           from pathlib import Path
           files=list(Path("extracted").rglob("SettingsView.swift"))
           if not files:
-              raise SystemExit("SettingsView.swift not found")
+              print("No SettingsView.swift in this source; no compatibility patch needed")
           for p in files:
               s=p.read_text()
               old='Section(language.text("sandbox.title")) {'
