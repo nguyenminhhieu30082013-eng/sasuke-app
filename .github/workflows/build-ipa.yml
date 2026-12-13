@@ -295,28 +295,20 @@ jobs:
           set -euo pipefail
           SOURCE_ROOT="$(find extracted -path '*/ThreeOneOSFive/ContentView.swift' -print -quit | xargs dirname)"
           test -n "$SOURCE_ROOT"
-          for FILE in \\
-            "$SOURCE_ROOT/views/AppDataBrowserView.swift" \\
-            "$SOURCE_ROOT/views/PatchProjectsView.swift" \\
-            "$SOURCE_ROOT/views/PatchProjectEditorView.swift" \\
-            "$SOURCE_ROOT/views/SettingsView.swift" \\
-            "$SOURCE_ROOT/views/LogView.swift" \\
-            "$SOURCE_ROOT/helpers/PatchDraftCoordinator.swift" \\
-            "$SOURCE_ROOT/helpers/PatchDraftService.swift" \\
-            "$SOURCE_ROOT/helpers/PatchProjectStore.swift" \\
-            "$SOURCE_ROOT/helpers/PatchPackageCodec.swift" \\
-            "$SOURCE_ROOT/helpers/DevicePatchService.swift"; do
+          for FILE in "$SOURCE_ROOT/views/AppDataBrowserView.swift" "$SOURCE_ROOT/views/PatchProjectsView.swift" "$SOURCE_ROOT/views/PatchProjectEditorView.swift" "$SOURCE_ROOT/views/SettingsView.swift" "$SOURCE_ROOT/views/LogView.swift" "$SOURCE_ROOT/helpers/PatchDraftCoordinator.swift" "$SOURCE_ROOT/helpers/PatchDraftService.swift" "$SOURCE_ROOT/helpers/PatchProjectStore.swift" "$SOURCE_ROOT/helpers/PatchPackageCodec.swift" "$SOURCE_ROOT/helpers/DevicePatchService.swift"; do
             test -s "$FILE" || { echo "::error::Missing original native feature source: $FILE"; exit 1; }
           done
           grep -q 'PatchProjectsView(' "$SOURCE_ROOT/ContentView.swift"
           grep -q 'AppDataBrowserView(' "$SOURCE_ROOT/ContentView.swift"
           grep -q 'fileImporter' "$SOURCE_ROOT/views/PatchProjectsView.swift"
           grep -q 'PatchProjectEditorView' "$SOURCE_ROOT/views/PatchProjectsView.swift"
-          grep -q 'data-native-action="openPatches"' "$(find extracted -name sasuke_dashboard.html -print -quit)"
-          grep -q 'data-native-action="openFiles"' "$(find extracted -name sasuke_dashboard.html -print -quit)"
-          grep -q 'case "openFiles", "openFreeFire":' "$(find extracted -name SasukeDashboardView.swift -print -quit)"
-          grep -q 'case "openPatches", "openPatchCenter":' "$(find extracted -name SasukeDashboardView.swift -print -quit)"
-          echo "Verified: native file manager, patch import/editor/store/codec, patch apply/restore services, settings and logs remain in the SASUKE app build."
+          DASHBOARD_HTML="$(find extracted -name sasuke_dashboard.html -print -quit)"
+          DASHBOARD_SWIFT="$(find extracted -name SasukeDashboardView.swift -print -quit)"
+          grep -q 'data-native-action="openPatches"' "$DASHBOARD_HTML"
+          grep -q 'data-native-action="openFiles"' "$DASHBOARD_HTML"
+          grep -q 'case "openFiles", "openFreeFire":' "$DASHBOARD_SWIFT"
+          grep -q 'case "openPatches", "openPatchCenter":' "$DASHBOARD_SWIFT"
+          echo "Verified: original native file manager, patch import/editor/store/codec, patch apply/restore services, settings and logs remain connected."
 
       - name: Inspect SASUKE dashboard controls for requested UI wiring
         shell: bash
