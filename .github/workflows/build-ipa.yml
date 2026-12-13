@@ -63,6 +63,35 @@ jobs:
             echo "KIND=project" >> "$GITHUB_ENV"
             echo "PROJECT_PATH=$PROJECT" >> "$GITHUB_ENV"
           fi
+      - name: Apply SwiftUI Section compatibility fix
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          files=list(Path("extracted").rglob("SettingsView.swift"))
+          if not files:
+              raise SystemExit("SettingsView.swift not found")
+          for p in files:
+              s=p.read_text()
+              old='Section(language.text("sandbox.title")) {'
+              new='Section {'
+              if old in s:
+                  s=s.replace(old,new,1)
+                  marker='Section {'
+                  # Supply the localized title as the section header, retaining the existing section body.
+                  start=s.find(marker)
+                  body_end=s.find('\n                }', start)
+                  if body_end < 0:
+                      raise SystemExit(f"Could not locate Section body end in {p}")
+                  s=s[:body_end]+ '\n                } header: {\n                    Text(language.text("sandbox.title"))' + s[body_end:]
+                  p.write_text(s)
+                  print(f"Patched SwiftUI Section header in {p}")
+              elif 'Section {\n' in s and 'sandbox.title' in s:
+                  print(f"Compatibility form already present in {p}")
+              else:
+                  print(f"No matching legacy Section call in {p}")
+          PY
       - name: Build unsigned IPA from uploaded source
         shell: bash
         run: |
