@@ -30,49 +30,41 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f "Source-sasuke-update.zip" ]; then
-            ARCHIVE="Source-sasuke-update.zip"
-          elif [ -f "SASUKE-source-fixed.zip" ]; then
-            ARCHIVE="SASUKE-source-fixed.zip"
-          elif [ -f "sasuke-app-main.zip" ]; then
-            ARCHIVE="sasuke-app-main.zip"
-          else
-            echo "::error::No supported SASUKE source archive was found (Source-sasuke-update.zip, SASUKE-source-fixed.zip, sasuke-app-main.zip)."
+          mkdir -p extracted
+          ARCHIVE=""
+          for CANDIDATE in Source-sasuke-update.zip SASUKE-source-fixed.zip sasuke-app-main.zip; do
+            if [ -f "$CANDIDATE" ]; then ARCHIVE="$CANDIDATE"; break; fi
+          done
+          if [ -z "$ARCHIVE" ]; then
+            echo "::error::No SASUKE archive found."
             find . -maxdepth 3 -type f -print
             exit 1
           fi
-          echo "Archive: $ARCHIVE"
+          echo "Wrapper archive: $ARCHIVE"
           unzip -t "$ARCHIVE"
-          echo "---- Archive contents (first 200 entries) ----"
-          unzip -Z1 "$ARCHIVE" | sed -n '1,200p'
-          mkdir -p extracted
           unzip -q "$ARCHIVE" -d extracted
-
-          # The repository ZIP is a wrapper. Expand the actual source archive
-          # (Source-sasuke-update.zip) wherever it is nested inside that wrapper.
-          INNER_ARCHIVE="$(find extracted -type f \( -name 'Source-sasuke-update.zip' -o -name 'SASUKE-source-fixed.zip' -o -name 'Source-3105-app.zip' \) -print -quit)"
-          if [ -n "$INNER_ARCHIVE" ]; then
-            echo "Found nested source archive: $INNER_ARCHIVE"
-            mkdir -p extracted/_nested_source
-            unzip -t "$INNER_ARCHIVE"
-            unzip -q "$INNER_ARCHIVE" -d extracted/_nested_source
-          else
-            echo "No nested source archive found; using extracted source tree."
-          fi
-          echo "---- Confirm native Swift/Xcode source files ----"
+          # Expand every nested ZIP, not only archives with a presumed filename.
+          # This preserves the uploaded source hierarchy and finds the actual project.
+          for DEPTH in 1 2 3; do
+            mapfile -t ZIPS < <(find extracted -type f -name '*.zip' -not -path '*/__MACOSX/*' -print)
+            [ "${#ZIPS[@]}" -gt 0 ] || break
+            for ZIPFILE in "${ZIPS[@]}"; do
+              DEST="extracted/_expanded_${DEPTH}_$(basename "$(dirname "$ZIPFILE")")_$(basename "$ZIPFILE" .zip)"
+              mkdir -p "$DEST"
+              echo "Expanding nested archive: $ZIPFILE -> $DEST"
+              unzip -t "$ZIPFILE"
+              unzip -q "$ZIPFILE" -d "$DEST"
+            done
+          done
+          echo "---- All discovered source files ----"
+          find extracted -type f \( -name '*.swift' -o -name 'project.pbxproj' -o -name 'project.yml' \) -print | head -500
           SWIFT_COUNT="$(find extracted -type f -name '*.swift' -not -path '*/__MACOSX/*' | wc -l | tr -d ' ')"
-          echo "Swift source count: $SWIFT_COUNT"
-          if [ "$SWIFT_COUNT" -eq 0 ]; then
-            echo "::error::No Swift source files found after expanding the nested source archive."
-            find extracted -maxdepth 5 -type f -print | head -250
+          PROJECT_COUNT="$(find extracted -type f -name project.pbxproj -not -path '*/__MACOSX/*' | wc -l | tr -d ' ')"
+          echo "Swift files: $SWIFT_COUNT; Xcode projects: $PROJECT_COUNT"
+          if [ "$SWIFT_COUNT" -lt 5 ] || [ "$PROJECT_COUNT" -eq 0 ]; then
+            echo "::error::The uploaded archive does not contain a complete native iOS/Xcode source tree. Refusing to fabricate source files or build a dashboard-only IPA."
             exit 1
           fi
-
-          echo "---- Swift/Xcode source discovery after archive expansion ----"
-                    find extracted -type f -name 'SettingsView.swift' -print | head -200
-          find extracted -type f -name 'project.pbxproj' -print | head -200
-          find extracted -type d -name '*.xcodeproj' -print | head -200
-          find extracted -type d -name '*.xcworkspace' -print | head -200
 
       - name: Capture original data-reader implementation for repair
         if: always()
