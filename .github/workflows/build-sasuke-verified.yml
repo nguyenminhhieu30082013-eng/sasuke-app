@@ -1,0 +1,88 @@
+name: Build SASUKE from verified source
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "project.yml"
+      - "Sources/**"
+      - "source-sasuke-app.zip"
+      - ".github/workflows/build-sasuke-verified.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout verified SASUKE source
+        uses: actions/checkout@v4
+        with:
+          ref: integrate-wq-safe-file-manager
+
+      - name: Verify and unpack bundled PatchCore
+        run: |
+          test -s source-sasuke-app.zip
+          mkdir -p Vendor
+          unzip -q source-sasuke-app.zip -d Vendor
+          test -f Vendor/5013-patch-core/Package.swift
+          mv Vendor/5013-patch-core PatchCore
+
+      - name: Apply narrowly scoped PatchFileIO compile fix
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("PatchCore/Sources/PatchCore/PatchFileIO.swift")
+          s = p.read_text()
+          for old, new in {
+              "try? mode(of: url)": "try? Self.mode(of: url)",
+              "try? mode(of: destination)": "try? Self.mode(of: destination)",
+          }.items():
+              if s.count(old) != 1:
+                  raise SystemExit(f"Expected exactly one occurrence of {old!r}; found {s.count(old)}")
+              s = s.replace(old, new)
+          init = "    public init(url: URL, followSymlinks: Bool = false) throws {\n"
+          if s.count(init) != 1:
+              raise SystemExit("Expected exactly one PatchFileInput initializer")
+          if "        self.url = url\n" not in s[s.index(init):s.index(init)+200]:
+              s = s.replace(init, init + "        self.url = url\n", 1)
+          p.write_text(s)
+          PY
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Resolve Swift packages
+        run: xcodebuild -resolvePackageDependencies -project SASUKE.xcodeproj -scheme SASUKE
+
+      - name: Build iOS app
+        run: |
+          xcodebuild \
+            -project SASUKE.xcodeproj \
+            -scheme SASUKE \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/SASUKE.app"
+          test -d "$APP_PATH"
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          (cd build && zip -qr SASUKE-unsigned.ipa Payload)
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: SASUKE-unsigned-IPA
+          path: build/SASUKE-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
