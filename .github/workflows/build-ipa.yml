@@ -55,7 +55,7 @@ jobs:
               mkdir -p "$DEST"
               echo "Expanding nested archive: $ZIPFILE -> $DEST"
               unzip -t "$ZIPFILE"
-              unzip -q "$ZIPFILE" -d "$DEST"
+              unzip -oq "$ZIPFILE" -d "$DEST"
             done < <(find extracted -type f -name '*.zip' -not -path '*/__MACOSX/*' -print)
           done
           echo "---- All discovered source files ----"
