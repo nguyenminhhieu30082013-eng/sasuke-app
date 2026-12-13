@@ -114,39 +114,29 @@ jobs:
           path.write_text(source)
           print(f"Applied SwiftUI Section builder syntax in {path}; original ZIP remains unchanged.")
 
-          # Fix direct container enumeration without optional-binding parser ambiguity.
+          # Make the appDataRoot declaration unconditional; it is a non-optional String.
+          import re
           sandbox_files = list(Path("extracted").rglob("SandboxEscape.swift"))
           if len(sandbox_files) != 1:
               raise SystemExit(f"Expected one SandboxEscape.swift, found {len(sandbox_files)}")
           sandbox_path = sandbox_files[0]
           sandbox_source = sandbox_path.read_text()
-          old_block = """        if candidates.count < 8,
-                   let entries = try? FileManager.default.contentsOfDirectory(atPath: appDataRoot) {
-                    for entry in entries where candidates.count < 8 {
-                        guard UUID(uuidString: entry) != nil else { continue }
-                        addDirectCandidate(
-                            path: (appDataRoot as NSString).appendingPathComponent(entry)
-                        )
-                    }
-                }"""
-          new_block = """        if candidates.count < 8 {
-                    let entries = (try? FileManager.default.contentsOfDirectory(
-                        atPath: ContainerStore.appDataRoot
-                    )) ?? []
-                    for entry in entries where candidates.count < 8 {
-                        guard UUID(uuidString: entry) != nil else { continue }
-                        addDirectCandidate(
-                            path: (ContainerStore.appDataRoot as NSString).appendingPathComponent(entry)
-                        )
-                    }
-                }"""
-          if sandbox_source.count(old_block) != 1:
+          pattern = r'if\\s+candidates\\.count\\s*<\\s*8\\s*,\\s*let\\s+appDataRoot\\s*=\\s*([^\\n{]+)\\s*\\{'
+          matches = list(re.finditer(pattern, sandbox_source))
+          if len(matches) != 1:
+              lines = sandbox_source.splitlines()
+              context = "\\n".join(f"{i+1}: {line}" for i, line in enumerate(lines) if "candidates.count" in line or "appDataRoot" in line)
               raise SystemExit(
-                  f"Expected one direct container enumeration block in {sandbox_path}, "
-                  f"found {sandbox_source.count(old_block)}"
+                  f"Expected one non-optional appDataRoot conditional in {sandbox_path}, found {len(matches)}.\\n{context}"
               )
-          sandbox_path.write_text(sandbox_source.replace(old_block, new_block, 1))
-          print(f"Fixed direct container enumeration in {sandbox_path}.")
+          sandbox_source = re.sub(
+              pattern,
+              lambda m: "if candidates.count < 8 {\\n            let appDataRoot = " + m.group(1).strip(),
+              sandbox_source,
+              count=1
+          )
+          sandbox_path.write_text(sandbox_source)
+          print(f"Fixed non-optional appDataRoot binding in {sandbox_path}.")
           PY
 
       - name: Inspect native patch import entry points
