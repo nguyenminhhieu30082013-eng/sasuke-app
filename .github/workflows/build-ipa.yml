@@ -30,8 +30,7 @@ jobs:
           python3 - <<'PY'
           import zipfile, shutil, os
           import os
-          p=os.environ.get('SOURCE_ZIP','Source-3105-app.zip')
-          if not os.path.exists(p): p='sasuke-app-main.zip'
+          p='Source-3105-app.zip' if os.path.exists('Source-3105-app.zip') else 'sasuke-app-main.zip'
           with zipfile.ZipFile(p) as z:
               entries=[i for i in z.infolist() if not i.is_dir() and not i.filename.startswith('__MACOSX/')]
               total=sum(i.file_size for i in entries)
