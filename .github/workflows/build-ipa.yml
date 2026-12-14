@@ -92,7 +92,7 @@ jobs:
                   source = p.read_text()
               except Exception:
                   continue
-              if re.search(r"\\bstruct\\s+ContentView\\s*:\\s*View\\b", source):
+              if re.search(r"\bstruct\s+ContentView\s*:\s*View\b", source):
                   candidates.append(p)
           if not candidates:
               raise SystemExit("::error::No ContentView declaration found in uploaded source.")
@@ -134,7 +134,7 @@ jobs:
           icon_png.parent.mkdir(parents=True, exist_ok=True)
           shutil.copy2(icon_source, icon_png)
           subprocess.run(["sips", "-s", "format", "png", "-z", "1024", "1024", str(icon_png)], check=True, stdout=subprocess.DEVNULL)
-          manifest.write_text(json.dumps(data, indent=2) + "\\n")
+          manifest.write_text(json.dumps(data, indent=2) + "\n")
           print(f"Replaced existing AppIcon bitmap: {icon_png}")
           print("No project.pbxproj edits are performed; native project groups and targets remain untouched.")
           PY
