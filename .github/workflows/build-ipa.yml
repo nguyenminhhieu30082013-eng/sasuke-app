@@ -76,7 +76,8 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import hashlib, re, shutil, json
+          import hashlib, re, shutil, json, subprocess
+          
           root = Path("extracted")
           dashboard = Path("SasukeDashboardView.swift")
           html_source = Path("sasuke_dashboard.html")
@@ -84,101 +85,93 @@ jobs:
           for p in (dashboard, html_source, icon_source):
               if not p.is_file():
                   raise SystemExit(f"::error::GitHub UI asset missing: {p}")
+          
+          # Replace the existing root ContentView implementation, leaving all 3105 service/model files intact.
           candidates = []
           for p in root.rglob("*.swift"):
-              try: content = p.read_text()
-              except Exception: continue
+              try:
+                  content = p.read_text()
+              except Exception:
+                  continue
               if re.search(r"\bstruct\s+ContentView\s*:\s*View\b", content):
                   candidates.append(p)
           if len(candidates) != 1:
-              raise SystemExit(f"::error::Expected exactly one existing ContentView.swift declaration, found {len(candidates)}; refusing to alter source ambiguously.")
+              raise SystemExit(f"::error::Expected exactly one ContentView declaration; found {len(candidates)}.")
           shutil.copy2(dashboard, candidates[0])
           print(f"Installed GitHub SASUKE dashboard into {candidates[0]}")
+          
           projects = list(root.rglob("*.xcodeproj"))
           if len(projects) != 1:
-              raise SystemExit(f"::error::Expected one Xcode project, found {len(projects)}")
+              raise SystemExit(f"::error::Expected one Xcode project; found {len(projects)}.")
           project_dir = projects[0].parent
           pbx = projects[0] / "project.pbxproj"
           text = pbx.read_text()
+          
           def uid(label):
               return hashlib.sha1(label.encode()).hexdigest()[:24].upper()
-          def add_project_resource(relpath, file_type, folder=False):
-              nonlocal_dummy = None
-              ref_id = uid("sasuke-ref-" + relpath)
-              build_id = uid("sasuke-build-" + relpath)
-              if ref_id not in text:
-                  ref_line = f"\t\t{ref_id} /* {Path(relpath).name} */ = {{isa = PBXFileReference; lastKnownFileType = {file_type}; path = {Path(relpath).name}; sourceTree = \"<group>\"; }};\n"
-                  m = re.search(r"/\* Begin PBXFileReference section \*/(.*?)/\* End PBXFileReference section \*/", text, re.S)
-                  if not m: raise SystemExit("Missing PBXFileReference section")
-                  text_local = text[:m.end(1)] + ref_line + text[m.end(1):]
-                  return text_local, ref_id, build_id
-              return text, ref_id, build_id
+          
+          def add_resource(path_name, file_type, resource_path):
+              global text
+              # Reuse an existing file reference if this resource is already in the project.
+              escaped_name = re.escape(path_name)
+              match = re.search(r'([A-F0-9]{24}) /\*.*?\*/ = \{isa = PBXFileReference;[^}]*path = ' + escaped_name + r';', text, re.S)
+              if match:
+                  ref_id = match.group(1)
+              else:
+                  ref_id = uid("sasuke-file-ref-" + path_name)
+                  ref_line = f'\t\t{ref_id} /* {path_name} */ = {{isa = PBXFileReference; lastKnownFileType = {file_type}; path = {path_name}; sourceTree = "<group>"; }};\n'
+                  marker = re.search(r'/\* Begin PBXFileReference section \*/', text)
+                  if not marker:
+                      raise SystemExit("::error::PBXFileReference section not found.")
+                  text = text[:marker.end()] + "\n" + ref_line + text[marker.end():]
+                  proj = re.search(r'([A-F0-9]{24}) /\* Project object \*/ = \{.*?mainGroup = ([A-F0-9]{24});', text, re.S)
+                  if not proj:
+                      raise SystemExit("::error::Cannot locate Xcode main group.")
+                  group_id = proj.group(2)
+                  group = re.search(rf'{group_id} /\*.*?\*/ = \{{.*?children = \(\s*(.*?)\s*\);', text, re.S)
+                  if not group:
+                      raise SystemExit("::error::Cannot add resource to Xcode main group.")
+                  text = text[:group.end(1)] + f'\n\t\t\t{ref_id} /* {path_name} */,' + text[group.end(1):]
+          
+              build_match = re.search(r'([A-F0-9]{24}) /\*.*?\*/ = \{isa = PBXBuildFile;[^}]*fileRef = ' + ref_id + r'\b', text, re.S)
+              if build_match:
+                  build_id = build_match.group(1)
+              else:
+                  build_id = uid("sasuke-resource-build-" + path_name)
+                  marker = re.search(r'/\* Begin PBXBuildFile section \*/', text)
+                  if not marker:
+                      raise SystemExit("::error::PBXBuildFile section not found.")
+                  build_line = f'\t\t{build_id} /* {path_name} in Resources */ = {{isa = PBXBuildFile; fileRef = {ref_id} /* {path_name} */; }};\n'
+                  text = text[:marker.end()] + "\n" + build_line + text[marker.end():]
+          
+              phases = list(re.finditer(r'([A-F0-9]{24}) /\*.*?\*/ = \{\s*isa = PBXResourcesBuildPhase;.*?files = \(\s*(.*?)\s*\);', text, re.S))
+              if not phases:
+                  raise SystemExit("::error::No Xcode Resources build phase found.")
+              for phase in reversed(phases):
+                  if build_id not in phase.group(2):
+                      text = text[:phase.start(2)] + f'\n\t\t\t{build_id} /* {path_name} in Resources */,' + text[phase.start(2):]
+          
+          # Embed the dashboard HTML so WKWebView can load it from Bundle.main.
           html_target = project_dir / "sasuke_dashboard.html"
           shutil.copy2(html_source, html_target)
-          text, html_ref, html_build = add_project_resource("sasuke_dashboard.html", "text.html")
-          # Add the HTML file to the project navigator's main group.
-          if html_ref not in text[text.find("/* Begin PBXGroup section */"):text.find("/* End PBXGroup section */")]:
-              proj = re.search(r"([A-F0-9]{24}) /\* Project object \*/ = \{.*?mainGroup = ([A-F0-9]{24});", text, re.S)
-              if not proj: raise SystemExit("Could not identify Xcode main group")
-              gid = proj.group(2)
-              gm = re.search(rf"{gid} /\*.*?\*/ = \{{.*?children = \( (.*?) \);", text, re.S)
-              if not gm: raise SystemExit("Could not locate Xcode main group children")
-              text = text[:gm.end(1)] + f"\n\t\t\t{html_ref} /* sasuke_dashboard.html */," + text[gm.end(1):]
-          if html_build not in text:
-              bm = re.search(r"/\* Begin PBXBuildFile section \*/", text)
-              if not bm: raise SystemExit("Missing PBXBuildFile section")
-              line = f"\t\t{html_build} /* sasuke_dashboard.html in Resources */ = {{isa = PBXBuildFile; fileRef = {html_ref} /* sasuke_dashboard.html */; }};\n"
-              text = text[:bm.end()] + "\n" + line + text[bm.end():]
-          # Add resource to every resources phase (app and test targets); harmless for test bundles.
-          phases = list(re.finditer(r"([A-F0-9]{24}) /\*.*?\*/ = \{ isa = PBXResourcesBuildPhase;.*?files = \( (.*?) \);", text, re.S))
-          if not phases: raise SystemExit("No PBXResourcesBuildPhase found")
-          for m in reversed(phases):
-              if html_build not in m.group(2):
-                  pos=m.start(2)
-                  text=text[:pos]+f"\n\t\t\t{html_build} /* sasuke_dashboard.html in Resources */,"+text[pos:]
-          # Ensure an AppIcon asset catalog exists and is included in the Xcode project.
-          catalogs=list(project_dir.rglob("*.xcassets"))
-          catalog=catalogs[0] if catalogs else project_dir/"Assets.xcassets"
+          add_resource("sasuke_dashboard.html", "text.html", html_target)
+          
+          # Replace the iOS AppIcon asset with the SASUKE image from GitHub.
+          catalogs = list(project_dir.rglob("*.xcassets"))
+          catalog = catalogs[0] if catalogs else project_dir / "Assets.xcassets"
           catalog.mkdir(parents=True, exist_ok=True)
-          iconset=catalog/"AppIcon.appiconset"
+          iconset = catalog / "AppIcon.appiconset"
           iconset.mkdir(parents=True, exist_ok=True)
-          icon_png=iconset/"SASUKE-AppIcon.png"
+          icon_png = iconset / "SASUKE-AppIcon.png"
           shutil.copy2(icon_source, icon_png)
-          import subprocess
-          subprocess.run(["sips","-s","format","png","-z","1024","1024",str(icon_png)],check=True,stdout=subprocess.DEVNULL)
-          (iconset/"Contents.json").write_text(json.dumps({"images":[{"filename":"SASUKE-AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}},indent=2)+"\n")
-          rel_catalog=str(catalog.relative_to(project_dir))
-          asset_ref_match=re.search(r'([A-F0-9]{24}) /\\*.*?\\*/ = \\{isa = PBXFileReference;[^}]*path = '+re.escape(catalog.name)+r';',text,re.S)
-          if asset_ref_match:
-              asset_ref=asset_ref_match.group(1)
-          else:
-              asset_ref=uid("sasuke-ref-"+rel_catalog)
-              ref_line=f"\\t\\t{asset_ref} /* {catalog.name} */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = {catalog.name}; sourceTree = \\"<group>\\"; }};\\n"
-              m=re.search(r"/\\* Begin PBXFileReference section \\*/",text)
-              if not m: raise SystemExit("Missing PBXFileReference section for AppIcon")
-              text=text[:m.end()]+"\\n"+ref_line+text[m.end():]
-              proj=re.search(r"([A-F0-9]{24}) /\\* Project object \\*/ = \\{.*?mainGroup = ([A-F0-9]{24});",text,re.S)
-              if not proj: raise SystemExit("Could not identify Xcode main group for AppIcon")
-              gid=proj.group(2)
-              gm=re.search(rf"{gid} /\\*.*?\\*/ = \\{{.*?children = \\(\\s*(.*?)\\s*\\);",text,re.S)
-              if not gm: raise SystemExit("Could not add AppIcon catalog to main group")
-              text=text[:gm.end(1)]+f"\\n\\t\\t\\t{asset_ref} /* {catalog.name} */,"+text[gm.end(1):]
-          existing_asset_build=re.search(r'([A-F0-9]{24}) /\\*.*?\\*/ = \\{isa = PBXBuildFile;[^}]*fileRef = '+asset_ref+r'\\b',text,re.S)
-          if existing_asset_build:
-              asset_build=existing_asset_build.group(1)
-          else:
-              asset_build=uid("sasuke-build-"+rel_catalog)
-              bm=re.search(r"/\\* Begin PBXBuildFile section \\*/",text)
-              if not bm: raise SystemExit("Missing PBXBuildFile section for AppIcon")
-              line=f"\\t\\t{asset_build} /* {catalog.name} in Resources */ = {{isa = PBXBuildFile; fileRef = {asset_ref} /* {catalog.name} */; }};\\n"
-              text=text[:bm.end()]+"\\n"+line+text[bm.end():]
-          phases=list(re.finditer(r"([A-F0-9]{24}) /\\*.*?\\*/ = \\{\\s*isa = PBXResourcesBuildPhase;.*?files = \\(\\s*(.*?)\\s*\\);",text,re.S))
-          if not phases: raise SystemExit("No PBXResourcesBuildPhase found for AppIcon")
-          for m in reversed(phases):
-              if asset_build not in m.group(2):
-                  text=text[:m.start(2)]+f"\\n\\t\\t\\t{asset_build} /* {catalog.name} in Resources */,"+text[m.start(2):]
+          subprocess.run(["sips", "-s", "format", "png", "-z", "1024", "1024", str(icon_png)], check=True, stdout=subprocess.DEVNULL)
+          (iconset / "Contents.json").write_text(json.dumps({
+              "images": [{"filename": "SASUKE-AppIcon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}],
+              "info": {"author": "xcode", "version": 1}
+          }, indent=2) + "\n")
+          add_resource(catalog.name, "folder.assetcatalog", catalog)
           pbx.write_text(text)
-          print(f"Installed 1024px SASUKE app icon from {icon_source} into {iconset}")
+          print(f"Installed 1024x1024 AppIcon from {icon_source} into {iconset}")
           print(f"Bundled {html_target} as an app resource")
           PY
       - name: Apply SwiftUI Section compatibility fix
