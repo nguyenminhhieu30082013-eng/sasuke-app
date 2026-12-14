@@ -95,10 +95,23 @@ jobs:
                   continue
               if re.search(r"\bstruct\s+ContentView\s*:\s*View\b", content):
                   candidates.append(p)
-          if len(candidates) != 1:
-              raise SystemExit(f"::error::Expected exactly one ContentView declaration; found {len(candidates)}.")
-          shutil.copy2(dashboard, candidates[0])
-          print(f"Installed GitHub SASUKE dashboard into {candidates[0]}")
+          if not candidates:
+              raise SystemExit("::error::No ContentView declaration found in the 3105 source.")
+          # Some source revisions contain a secondary/demo ContentView as well.
+          # Prefer the app-root declaration (shortest path from the extracted project),
+          # rather than aborting or overwriting every declaration and creating duplicates.
+          for candidate in candidates:
+              print(f"ContentView candidate: {candidate}")
+          app_root = next((p.parent for p in root.rglob("*App.swift")), None)
+          def candidate_score(p):
+              rel = len(p.relative_to(root).parts)
+              same_root = 0 if app_root is not None and p.parent == app_root else 1
+              exact_name = 0 if p.name == "ContentView.swift" else 1
+              return (same_root, exact_name, rel, str(p))
+          selected = min(candidates, key=candidate_score)
+          shutil.copy2(dashboard, selected)
+          print(f"Installed GitHub SASUKE dashboard into primary app view: {selected}")
+          print("Other ContentView declarations were preserved unchanged.")
           
           projects = list(root.rglob("*.xcodeproj"))
           if len(projects) != 1:
