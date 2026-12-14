@@ -137,13 +137,13 @@ jobs:
                   if not marker:
                       raise SystemExit("::error::PBXFileReference section not found.")
                   text = text[:marker.end()] + "\n" + ref_line + text[marker.end():]
-                  proj = re.search(r'([A-F0-9]{24}) /\* Project object \*/ = \{.*?mainGroup = ([A-F0-9]{24});', text, re.S)
-                  if not proj:
-                      raise SystemExit("::error::Cannot locate Xcode main group.")
-                  group_id = proj.group(2)
-                  group = re.search(rf'{group_id} /\*.*?\*/ = \{{.*?children = \(\s*(.*?)\s*\);', text, re.S)
+                  main_group = re.search(r'\bmainGroup\s*=\s*([A-F0-9]{24})\s*;', text)
+                  if not main_group:
+                      raise SystemExit("::error::Cannot locate Xcode mainGroup identifier in project.pbxproj.")
+                  group_id = main_group.group(1)
+                  group = re.search(rf'\b{group_id}\b(?:\s*/\*.*?\*/)?\s*=\s*\{{.*?\bchildren\s*=\s*\(\s*(.*?)\s*\);', text, re.S)
                   if not group:
-                      raise SystemExit("::error::Cannot add resource to Xcode main group.")
+                      raise SystemExit(f"::error::Cannot locate children list for Xcode main group {group_id}.")
                   text = text[:group.end(1)] + f'\n\t\t\t{ref_id} /* {path_name} */,' + text[group.end(1):]
           
               build_match = re.search(r'([A-F0-9]{24}) /\*.*?\*/ = \{isa = PBXBuildFile;[^}]*fileRef = ' + ref_id + r'\b', text, re.S)
