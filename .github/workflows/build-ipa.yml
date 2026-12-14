@@ -219,9 +219,9 @@ jobs:
           test -n "$SCHEME" || { echo "::error::No shared Xcode scheme"; exit 1; }
           mkdir -p build
           if [ "$KIND" = workspace ]; then
-            xcodebuild -workspace "$PROJECT_PATH" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData PRODUCT_BUNDLE_IDENTIFIER=com.devtinhbatluc.sasuke INFOPLIST_KEY_CFBundleIdentifier=com.devtinhbatluc.sasuke INFOPLIST_KEY_CFBundleDisplayName=SASUKE CODE_SIGNING_ALLOWED=NO build
+            xcodebuild -workspace "$PROJECT_PATH" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData PRODUCT_BUNDLE_IDENTIFIER=com.devtinhbatluc.sasuke INFOPLIST_KEY_CFBundleIdentifier=com.devtinhbatluc.sasuke INFOPLIST_KEY_CFBundleDisplayName=SASUKE ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon CODE_SIGNING_ALLOWED=NO build
           else
-            xcodebuild -project "$PROJECT_PATH" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData PRODUCT_BUNDLE_IDENTIFIER=com.devtinhbatluc.sasuke INFOPLIST_KEY_CFBundleIdentifier=com.devtinhbatluc.sasuke INFOPLIST_KEY_CFBundleDisplayName=SASUKE CODE_SIGNING_ALLOWED=NO build
+            xcodebuild -project "$PROJECT_PATH" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData PRODUCT_BUNDLE_IDENTIFIER=com.devtinhbatluc.sasuke INFOPLIST_KEY_CFBundleIdentifier=com.devtinhbatluc.sasuke INFOPLIST_KEY_CFBundleDisplayName=SASUKE ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon CODE_SIGNING_ALLOWED=NO build
           fi
           APP="$(find build/DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
           test -n "$APP" || { echo "::error::Xcode produced no .app"; exit 1; }
