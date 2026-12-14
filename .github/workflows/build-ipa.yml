@@ -148,25 +148,35 @@ jobs:
           subprocess.run(["sips","-s","format","png","-z","1024","1024",str(icon_png)],check=True,stdout=subprocess.DEVNULL)
           (iconset/"Contents.json").write_text(json.dumps({"images":[{"filename":"SASUKE-AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}},indent=2)+"\n")
           rel_catalog=str(catalog.relative_to(project_dir))
-          asset_ref=uid("sasuke-ref-"+rel_catalog)
-          asset_build=uid("sasuke-build-"+rel_catalog)
-          if asset_ref not in text:
-              ref_line=f"\t\t{asset_ref} /* {catalog.name} */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = {catalog.name}; sourceTree = \"<group>\"; }};\n"
-              m=re.search(r"/\* Begin PBXFileReference section \*/",text)
-              text=text[:m.end()]+"\n"+ref_line+text[m.end():]
-              proj=re.search(r"([A-F0-9]{24}) /\* Project object \*/ = \{.*?mainGroup = ([A-F0-9]{24});",text,re.S)
+          asset_ref_match=re.search(r'([A-F0-9]{24}) /\\*.*?\\*/ = \\{isa = PBXFileReference;[^}]*path = '+re.escape(catalog.name)+r';',text,re.S)
+          if asset_ref_match:
+              asset_ref=asset_ref_match.group(1)
+          else:
+              asset_ref=uid("sasuke-ref-"+rel_catalog)
+              ref_line=f"\\t\\t{asset_ref} /* {catalog.name} */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = {catalog.name}; sourceTree = \\"<group>\\"; }};\\n"
+              m=re.search(r"/\\* Begin PBXFileReference section \\*/",text)
+              if not m: raise SystemExit("Missing PBXFileReference section for AppIcon")
+              text=text[:m.end()]+"\\n"+ref_line+text[m.end():]
+              proj=re.search(r"([A-F0-9]{24}) /\\* Project object \\*/ = \\{.*?mainGroup = ([A-F0-9]{24});",text,re.S)
+              if not proj: raise SystemExit("Could not identify Xcode main group for AppIcon")
               gid=proj.group(2)
-              gm=re.search(rf"{gid} /\*.*?\*/ = \{{.*?children = \( (.*?) \);",text,re.S)
+              gm=re.search(rf"{gid} /\\*.*?\\*/ = \\{{.*?children = \\(\\s*(.*?)\\s*\\);",text,re.S)
               if not gm: raise SystemExit("Could not add AppIcon catalog to main group")
-              text=text[:gm.end(1)]+f"\n\t\t\t{asset_ref} /* {catalog.name} */,"+text[gm.end(1):]
-          if asset_build not in text:
-              bm=re.search(r"/\* Begin PBXBuildFile section \*/",text)
-              line=f"\t\t{asset_build} /* {catalog.name} in Resources */ = {{isa = PBXBuildFile; fileRef = {asset_ref} /* {catalog.name} */; }};\n"
-              text=text[:bm.end()]+"\n"+line+text[bm.end():]
-          phases=list(re.finditer(r"([A-F0-9]{24}) /\*.*?\*/ = \{ isa = PBXResourcesBuildPhase;.*?files = \( (.*?) \);",text,re.S))
+              text=text[:gm.end(1)]+f"\\n\\t\\t\\t{asset_ref} /* {catalog.name} */,"+text[gm.end(1):]
+          existing_asset_build=re.search(r'([A-F0-9]{24}) /\\*.*?\\*/ = \\{isa = PBXBuildFile;[^}]*fileRef = '+asset_ref+r'\\b',text,re.S)
+          if existing_asset_build:
+              asset_build=existing_asset_build.group(1)
+          else:
+              asset_build=uid("sasuke-build-"+rel_catalog)
+              bm=re.search(r"/\\* Begin PBXBuildFile section \\*/",text)
+              if not bm: raise SystemExit("Missing PBXBuildFile section for AppIcon")
+              line=f"\\t\\t{asset_build} /* {catalog.name} in Resources */ = {{isa = PBXBuildFile; fileRef = {asset_ref} /* {catalog.name} */; }};\\n"
+              text=text[:bm.end()]+"\\n"+line+text[bm.end():]
+          phases=list(re.finditer(r"([A-F0-9]{24}) /\\*.*?\\*/ = \\{\\s*isa = PBXResourcesBuildPhase;.*?files = \\(\\s*(.*?)\\s*\\);",text,re.S))
+          if not phases: raise SystemExit("No PBXResourcesBuildPhase found for AppIcon")
           for m in reversed(phases):
               if asset_build not in m.group(2):
-                  text=text[:m.start(2)]+f"\n\t\t\t{asset_build} /* {catalog.name} in Resources */,"+text[m.start(2):]
+                  text=text[:m.start(2)]+f"\\n\\t\\t\\t{asset_build} /* {catalog.name} in Resources */,"+text[m.start(2):]
           pbx.write_text(text)
           print(f"Installed 1024px SASUKE app icon from {icon_source} into {iconset}")
           print(f"Bundled {html_target} as an app resource")
