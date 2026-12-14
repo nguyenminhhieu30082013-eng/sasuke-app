@@ -202,7 +202,7 @@ jobs:
           SOURCE_ROOT="$(find extracted -type d -name Patches -not -path '*/__MACOSX/*' -print -quit)"
           if [ -n "$SOURCE_ROOT" ]; then
             mkdir -p "$BUNDLE_APP/SASUKE-Patches"
-            find "$SOURCE_ROOT" -maxdepth 1 -type f -name '*.3105' -exec cp -f {} "$BUNDLE_APP/SASUKE-Patches/" \\;
+            find "$SOURCE_ROOT" -maxdepth 1 -type f -name '*.3105' -exec cp -f {} "$BUNDLE_APP/SASUKE-Patches/" +
             echo "Bundled $(find "$BUNDLE_APP/SASUKE-Patches" -type f -name '*.3105' | wc -l | tr -d ' ') patch files"
           else
             echo "::warning::No Patches directory found in source archive"
