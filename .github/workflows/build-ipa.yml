@@ -1,4 +1,4 @@
-name: Build SASUKE IPA (latest source)
+name: Build SASUKE IPA (latest source - packaging fix)
 on:
   push:
     branches: [main]
