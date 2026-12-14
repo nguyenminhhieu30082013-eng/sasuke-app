@@ -171,7 +171,7 @@ struct ContentView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .background(Color.black.opacity(0.94))
-                ThreeOneOSFiveContentView(initialSection: nativeSection)
+                ThreeOneOSFiveContentView()
                     .id(nativeSection.rawValue)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
