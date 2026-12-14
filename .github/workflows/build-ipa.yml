@@ -70,122 +70,73 @@ jobs:
             echo "KIND=project" >> "$GITHUB_ENV"
             echo "PROJECT_PATH=$PROJECT" >> "$GITHUB_ENV"
           fi
-      - name: Integrate GitHub SASUKE dashboard and app icon
+      - name: Integrate SASUKE interface and icon without editing Xcode project structure
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import hashlib, re, shutil, json, subprocess
-          
+          import re, shutil, json, subprocess
+
           root = Path("extracted")
           dashboard = Path("SasukeDashboardView.swift")
           html_source = Path("sasuke_dashboard.html")
           icon_source = Path("sasuke.PNG")
           for p in (dashboard, html_source, icon_source):
               if not p.is_file():
-                  raise SystemExit(f"::error::GitHub UI asset missing: {p}")
-          
-          # Replace the existing root ContentView implementation, leaving all 3105 service/model files intact.
+                  raise SystemExit(f"::error::Required SASUKE asset missing: {p}")
+
           candidates = []
           for p in root.rglob("*.swift"):
               try:
-                  content = p.read_text()
+                  source = p.read_text()
               except Exception:
                   continue
-              if re.search(r"\bstruct\s+ContentView\s*:\s*View\b", content):
+              if re.search(r"\\bstruct\\s+ContentView\\s*:\\s*View\\b", source):
                   candidates.append(p)
           if not candidates:
-              raise SystemExit("::error::No ContentView declaration found in the 3105 source.")
-          # Some source revisions contain a secondary/demo ContentView as well.
-          # Prefer the app-root declaration (shortest path from the extracted project),
-          # rather than aborting or overwriting every declaration and creating duplicates.
-          for candidate in candidates:
-              print(f"ContentView candidate: {candidate}")
-          app_root = next((p.parent for p in root.rglob("*App.swift")), None)
-          def candidate_score(p):
-              rel = len(p.relative_to(root).parts)
-              same_root = 0 if app_root is not None and p.parent == app_root else 1
-              exact_name = 0 if p.name == "ContentView.swift" else 1
-              return (same_root, exact_name, rel, str(p))
-          selected = min(candidates, key=candidate_score)
+              raise SystemExit("::error::No ContentView declaration found in uploaded source.")
+          app_files = list(root.rglob("*App.swift"))
+          app_root = app_files[0].parent if app_files else None
+          selected = min(candidates, key=lambda p: (
+              0 if app_root is not None and p.parent == app_root else 1,
+              0 if p.name == "ContentView.swift" else 1,
+              len(p.relative_to(root).parts),
+              str(p)
+          ))
           shutil.copy2(dashboard, selected)
-          print(f"Installed GitHub SASUKE dashboard into primary app view: {selected}")
-          print("Other ContentView declarations were preserved unchanged.")
-          
+          print(f"Installed SASUKE interface: {selected}")
+
           projects = list(root.rglob("*.xcodeproj"))
           if len(projects) != 1:
-              raise SystemExit(f"::error::Expected one Xcode project; found {len(projects)}.")
+              raise SystemExit(f"::error::Expected exactly one Xcode project; found {len(projects)}.")
           project_dir = projects[0].parent
-          pbx = projects[0] / "project.pbxproj"
-          text = pbx.read_text()
-          
-          def uid(label):
-              return hashlib.sha1(label.encode()).hexdigest()[:24].upper()
-          
-          def add_resource(path_name, file_type, resource_path):
-              global text
-              # Reuse an existing file reference if this resource is already in the project.
-              escaped_name = re.escape(path_name)
-              match = re.search(r'([A-F0-9]{24}) /\*.*?\*/ = \{isa = PBXFileReference;[^}]*path = ' + escaped_name + r';', text, re.S)
-              if match:
-                  ref_id = match.group(1)
-              else:
-                  ref_id = uid("sasuke-file-ref-" + path_name)
-                  ref_line = f'\t\t{ref_id} /* {path_name} */ = {{isa = PBXFileReference; lastKnownFileType = {file_type}; path = {path_name}; sourceTree = "<group>"; }};\n'
-                  marker = re.search(r'/\* Begin PBXFileReference section \*/', text)
-                  if not marker:
-                      raise SystemExit("::error::PBXFileReference section not found.")
-                  text = text[:marker.end()] + "\n" + ref_line + text[marker.end():]
-                  main_group = re.search(r'\bmainGroup\s*=\s*([A-F0-9]{24})\s*;', text)
-                  if not main_group:
-                      raise SystemExit("::error::Cannot locate Xcode mainGroup identifier in project.pbxproj.")
-                  group_id = main_group.group(1)
-                  group = re.search(rf'\b{group_id}\b(?:\s*/\*.*?\*/)?\s*=\s*\{{.*?\bchildren\s*=\s*\(\s*(.*?)\s*\);', text, re.S)
-                  if not group:
-                      raise SystemExit(f"::error::Cannot locate children list for Xcode main group {group_id}.")
-                  text = text[:group.end(1)] + f'\n\t\t\t{ref_id} /* {path_name} */,' + text[group.end(1):]
-          
-              build_match = re.search(r'([A-F0-9]{24}) /\*.*?\*/ = \{isa = PBXBuildFile;[^}]*fileRef = ' + ref_id + r'\b', text, re.S)
-              if build_match:
-                  build_id = build_match.group(1)
-              else:
-                  build_id = uid("sasuke-resource-build-" + path_name)
-                  marker = re.search(r'/\* Begin PBXBuildFile section \*/', text)
-                  if not marker:
-                      raise SystemExit("::error::PBXBuildFile section not found.")
-                  build_line = f'\t\t{build_id} /* {path_name} in Resources */ = {{isa = PBXBuildFile; fileRef = {ref_id} /* {path_name} */; }};\n'
-                  text = text[:marker.end()] + "\n" + build_line + text[marker.end():]
-          
-              phases = list(re.finditer(r'([A-F0-9]{24}) /\*.*?\*/ = \{\s*isa = PBXResourcesBuildPhase;.*?files = \(\s*(.*?)\s*\);', text, re.S))
-              if not phases:
-                  raise SystemExit("::error::No Xcode Resources build phase found.")
-              for phase in reversed(phases):
-                  if build_id not in phase.group(2):
-                      text = text[:phase.start(2)] + f'\n\t\t\t{build_id} /* {path_name} in Resources */,' + text[phase.start(2):]
-          
-          # Embed the dashboard HTML so WKWebView can load it from Bundle.main.
-          html_target = project_dir / "sasuke_dashboard.html"
-          shutil.copy2(html_source, html_target)
-          add_resource("sasuke_dashboard.html", "text.html", html_target)
-          
-          # Replace the iOS AppIcon asset with the SASUKE image from GitHub.
-          catalogs = list(project_dir.rglob("*.xcassets"))
-          catalog = catalogs[0] if catalogs else project_dir / "Assets.xcassets"
-          catalog.mkdir(parents=True, exist_ok=True)
-          iconset = catalog / "AppIcon.appiconset"
-          iconset.mkdir(parents=True, exist_ok=True)
-          icon_png = iconset / "SASUKE-AppIcon.png"
+
+          # Preserve the source project's asset-catalog structure and its existing
+          # AppIcon manifest. Only replace the referenced universal icon bitmap.
+          iconsets = list(project_dir.rglob("AppIcon.appiconset"))
+          if not iconsets:
+              raise SystemExit("::error::AppIcon.appiconset not found in uploaded Xcode project.")
+          iconset = iconsets[0]
+          manifest = iconset / "Contents.json"
+          if not manifest.is_file():
+              raise SystemExit("::error::AppIcon Contents.json is missing.")
+          data = json.loads(manifest.read_text())
+          images = data.get("images", [])
+          target = next((x for x in images if x.get("idiom") == "universal" and x.get("filename")), None)
+          if target is None:
+              target = next((x for x in images if x.get("filename")), None)
+          if target is None:
+              target = {"filename": "AppIcon.png", "idiom": "universal"}
+              images.append(target)
+              data["images"] = images
+          icon_png = iconset / target["filename"]
+          icon_png.parent.mkdir(parents=True, exist_ok=True)
           shutil.copy2(icon_source, icon_png)
           subprocess.run(["sips", "-s", "format", "png", "-z", "1024", "1024", str(icon_png)], check=True, stdout=subprocess.DEVNULL)
-          (iconset / "Contents.json").write_text(json.dumps({
-              "images": [{"filename": "SASUKE-AppIcon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}],
-              "info": {"author": "xcode", "version": 1}
-          }, indent=2) + "\n")
-          add_resource(catalog.name, "folder.assetcatalog", catalog)
-          pbx.write_text(text)
-          print(f"Installed 1024x1024 AppIcon from {icon_source} into {iconset}")
-          print(f"Bundled {html_target} as an app resource")
+          manifest.write_text(json.dumps(data, indent=2) + "\\n")
+          print(f"Replaced existing AppIcon bitmap: {icon_png}")
+          print("No project.pbxproj edits are performed; native project groups and targets remain untouched.")
           PY
       - name: Apply SwiftUI Section compatibility fix
         shell: bash
@@ -234,6 +185,17 @@ jobs:
           mkdir -p build/Payload
           cp -R "$APP" build/Payload/
           BUNDLE_APP="build/Payload/$(basename "$APP")"
+          # Add bundled patch payloads after compilation; no PBX group/resource
+          # manipulation is needed and all original source files remain intact.
+          SOURCE_ROOT="$(find extracted -type d -name Patches -not -path '*/__MACOSX/*' -print -quit)"
+          if [ -n "$SOURCE_ROOT" ]; then
+            mkdir -p "$BUNDLE_APP/SASUKE-Patches"
+            find "$SOURCE_ROOT" -maxdepth 1 -type f -name '*.3105' -exec cp -f {} "$BUNDLE_APP/SASUKE-Patches/" \\;
+            echo "Bundled $(find "$BUNDLE_APP/SASUKE-Patches" -type f -name '*.3105' | wc -l | tr -d ' ') patch files"
+          else
+            echo "::warning::No Patches directory found in source archive"
+          fi
+          cp -f sasuke_dashboard.html "$BUNDLE_APP/sasuke_dashboard.html"
           /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.devtinhbatluc.sasuke' "$BUNDLE_APP/Info.plist"
           /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName SASUKE' "$BUNDLE_APP/Info.plist"
           (cd build && zip -qr SASUKE.ipa Payload)
