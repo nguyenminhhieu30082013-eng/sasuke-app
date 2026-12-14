@@ -104,8 +104,23 @@ jobs:
               len(p.relative_to(root).parts),
               str(p)
           ))
+          # Keep the original 3105 ContentView as a separate native screen.
+          # The dashboard becomes the app entry view, while original functionality
+          # remains compiled and reachable from the dashboard's native tools sheet.
+          original_source = selected.read_text()
+          native_source, count = re.subn(
+              r"\\bstruct\\s+ContentView\\s*:\\s*View\\b",
+              "struct ThreeOneOSFiveContentView: View",
+              original_source,
+              count=1
+          )
+          if count != 1:
+              raise SystemExit("::error::Could not preserve the original 3105 ContentView.")
+          native_view = selected.with_name("ThreeOneOSFiveContentView.swift")
+          native_view.write_text(native_source)
           shutil.copy2(dashboard, selected)
-          print(f"Installed SASUKE interface: {selected}")
+          print(f"Preserved original 3105 interface: {native_view}")
+          print(f"Installed SASUKE dashboard entry view: {selected}")
 
           projects = list(root.rglob("*.xcodeproj"))
           if len(projects) != 1:
