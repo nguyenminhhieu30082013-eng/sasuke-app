@@ -453,7 +453,6 @@ jobs:
           APP="$(find "$TEMP/Payload" -maxdepth 1 -type d -name '*.app' -print -quit)"
           test -n "$APP"
           test -s "$APP/sasuke_dashboard.html"
-          test -s "$APP/SasukeDashboardView.swift" || true
           test -s "$APP/Info.plist"
           test -x "$APP/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "com.tinhbatlucdev.sasuke"
