@@ -38,6 +38,18 @@ jobs:
           mkdir -p extracted
           unzip -q "$ARCHIVE" -d extracted
 
+      - name: Diagnose original XPC and Container implementation (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "===== SOURCE DIAGNOSTICS: XPC / CONTAINER / FILE ACCESS ====="
+          for NAME in SandboxEscape.swift ContainerStore.swift ContainerBrowserLogic.swift ContainerIdentityResolver.swift FileManagerService.swift hotd0g_bridge.m hotd0g_bridge.h; do
+            while IFS= read -r FILE; do
+              echo "===== BEGIN $FILE ====="
+              sed -n '1,420p' "$FILE"
+              echo "===== END $FILE ====="
+            done < <(find extracted -type f -name "$NAME" -not -path '*/__MACOSX/*' -print)
+          done
       - name: Apply targeted SwiftUI compatibility fix
         shell: bash
         run: |
