@@ -339,6 +339,38 @@ jobs:
           echo "===== PROJECT SOURCES / BUILD SETTINGS ====="
           grep -nE 'ContentView.swift|App.swift|SWIFT_VERSION|IPHONEOS_DEPLOYMENT_TARGET|INFOPLIST' "$(find extracted -name project.pbxproj -print -quit)" | head -100
 
+      - name: Verify all original 3105 feature sources are retained
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="Source-3105-app.zip"
+          REQUIRED=(
+            "ContentView.swift"
+            "FileBrowserView.swift"
+            "AppDataBrowserView.swift"
+            "PatchProjectsView.swift"
+            "PatchProjectEditorView.swift"
+            "FolderPatchSelectionView.swift"
+            "FilesTabSwitcherView.swift"
+            "FilesTabControls.swift"
+            "ContainerBrowserLogic.swift"
+            "FileManagerService.swift"
+            "PatchWorkspaceService.swift"
+            "DevicePatchService.swift"
+            "SettingsView.swift"
+            "LogView.swift"
+          )
+          ENTRIES="$(unzip -Z1 "$ARCHIVE")"
+          for name in "${REQUIRED[@]}"; do
+            if ! grep -Fq "/$name" <<< "$ENTRIES"; then
+              echo "::error::Original 3105 source file is missing from archive: $name"
+              exit 1
+            fi
+          done
+          echo "All required original 3105 file-management, Container, Patch, settings and log sources exist in the archive."
+          echo "Source archive SHA256:"
+          shasum -a 256 "$ARCHIVE"
+
       - name: Locate or generate Xcode project
         id: locate
         shell: bash
@@ -408,6 +440,26 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist")" = "SASUKE"
           (cd build && /usr/bin/zip -qr SASUKE.ipa Payload)
           echo "ipa=build/SASUKE.ipa" >> "$GITHUB_OUTPUT"
+
+      - name: Validate packaged IPA contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          IPA="build/SASUKE.ipa"
+          test -s "$IPA"
+          unzip -t "$IPA"
+          TEMP="$(mktemp -d)"
+          unzip -q "$IPA" -d "$TEMP"
+          APP="$(find "$TEMP/Payload" -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$APP"
+          test -s "$APP/sasuke_dashboard.html"
+          test -s "$APP/SasukeDashboardView.swift" || true
+          test -s "$APP/Info.plist"
+          test -x "$APP/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "com.tinhbatlucdev.sasuke"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist")" = "SASUKE"
+          echo "IPA archive, app executable, dashboard resource and bundle identity validated."
+          echo "NOTE: this artifact is unsigned; runtime behavior still requires installation and device testing."
 
       - name: Upload unsigned IPA
         if: success()
