@@ -14,36 +14,48 @@ permissions:
 
 jobs:
   build-arm64:
-    # Apple Silicon runner; output is explicitly cross-compiled for iOS arm64.
     runs-on: macos-15
     timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Select and verify iOS SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Xcode: $(xcode-select -p)"
+          xcodebuild -showsdks
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          echo "Selected SDK: $SDK"
+          case "$SDK" in
+            *iPhoneOS*.sdk) ;;
+            *) echo "Expected an iPhoneOS SDK, got: $SDK" >&2; exit 1 ;;
+          esac
+          echo "IOS_SDK=$SDK" >> "$GITHUB_ENV"
+
       - name: Build branded iOS arm64 dynamic library
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p build
-          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-          clang -fobjc-arc -fmodules \
+          xcrun --sdk iphoneos clang -fobjc-arc -fmodules \
             -target arm64-apple-ios15.0 \
-            -isysroot "$SDK" \
+            -isysroot "$IOS_SDK" \
             -c SASUKEAuthDylib/Sources/SASUKEAuthBootstrap.m \
             -o build/TinhBatLucBootstrap.o
-          swiftc -swift-version 5 -O -emit-library \
+          xcrun --sdk iphoneos swiftc -swift-version 5 -O -emit-library \
             -module-name TinhBatLucAuth \
             -target arm64-apple-ios15.0 \
-            -sdk "$SDK" \
+            -sdk "$IOS_SDK" \
             SASUKEAuthDylib/Sources/SASUKEAuth.swift \
             build/TinhBatLucBootstrap.o \
             -framework Foundation -framework UIKit -framework WebKit -framework Security \
             -Xlinker -install_name -Xlinker @rpath/TinhBatLuc.dylib \
             -o build/TinhBatLuc.dylib
           file build/TinhBatLuc.dylib
-          lipo -verify_arch arm64 build/TinhBatLuc.dylib
-          lipo -info build/TinhBatLuc.dylib
+          lipo build/TinhBatLuc.dylib -verify_arch arm64
+          lipo build/TinhBatLuc.dylib -info
           xcrun vtool -show-build build/TinhBatLuc.dylib
           nm -gU build/TinhBatLuc.dylib | tee build/exported-symbols.txt
           for symbol in _SASUKEAuthSetCompletion _SASUKEAuthStart _SASUKEAuthStop; do
