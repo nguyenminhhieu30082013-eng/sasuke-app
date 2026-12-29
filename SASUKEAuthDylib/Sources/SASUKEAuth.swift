@@ -34,6 +34,21 @@ private final class SASUKEAuthCoordinator {
     private weak var previousKeyWindow: UIWindow?
     private var controller: SASUKEAuthViewController?
     private var sceneRetryCount = 0
+    private var lifecycleObservers: [NSObjectProtocol] = []
+
+    private init() {
+        let center = NotificationCenter.default
+        lifecycleObservers.append(center.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.start() }
+        })
+        lifecycleObservers.append(center.addObserver(
+            forName: UIScene.didActivateNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.start() }
+        })
+    }
 
     func start() {
         guard overlayWindow == nil else { return }
@@ -43,7 +58,8 @@ private final class SASUKEAuthCoordinator {
             // The injected library may load before UIApplication/UIScene is ready.
             // Keep retrying through delayed host-app startup instead of silently
             // abandoning the KEY gate after a short launch window.
-            guard sceneRetryCount < 120 else { return }
+            // Do not give up: some injected libraries initialize before the host
+            // app creates its first active scene. Retry until a scene is available.
             sceneRetryCount += 1
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
                 self?.start()
@@ -162,7 +178,16 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
 
     private func loadKeyPage() {
         statusLabel.text = "Xác thực KEY · Tịnh Bất Lực"
-        webView.load(URLRequest(url: sasukeWorker))
+        let request = URLRequest(url: sasukeWorker, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 30)
+        webView.load(request)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        statusLabel.text = "Không tải được trang KEY. Kiểm tra mạng rồi mở lại app."
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        statusLabel.text = "Không kết nối được máy chủ KEY. Kiểm tra mạng rồi thử lại."
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
