@@ -39,6 +39,11 @@ private final class SASUKEAuthCoordinator {
     private init() {
         let center = NotificationCenter.default
         lifecycleObservers.append(center.addObserver(
+            forName: UIApplication.didFinishLaunchingNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.start() }
+        })
+        lifecycleObservers.append(center.addObserver(
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { [weak self] _ in
             Task { @MainActor in self?.start() }
@@ -52,15 +57,25 @@ private final class SASUKEAuthCoordinator {
 
     func start() {
         guard overlayWindow == nil else { return }
-        guard let scene = UIApplication.shared.connectedScenes
+        let activeScene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
-            .first(where: { $0.activationState == .foregroundActive }) else {
-            // The injected library may load before UIApplication/UIScene is ready.
-            // Keep retrying through delayed host-app startup instead of silently
-            // abandoning the KEY gate after a short launch window.
-            // Do not give up: some injected libraries initialize before the host
-            // app creates its first active scene. Retry until a scene is available.
+            .first(where: { $0.activationState == .foregroundActive })
+
+        let window: UIWindow
+        if let scene = activeScene {
+            previousKeyWindow = scene.windows.first(where: \.isKeyWindow)
+            window = UIWindow(windowScene: scene)
+        } else if UIApplication.shared.connectedScenes.isEmpty,
+                  let legacyKeyWindow = UIApplication.shared.windows.first(where: \.isKeyWindow) {
+            // Compatibility for host apps that still use the pre-scene lifecycle.
+            previousKeyWindow = legacyKeyWindow
+            window = UIWindow(frame: legacyKeyWindow.bounds)
+        } else {
+            // Wait for the host app to expose a foreground window.
             sceneRetryCount += 1
+            if sceneRetryCount == 1 {
+                NSLog("[TinhBatLucAuth] Waiting for host app foreground window")
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
                 self?.start()
             }
@@ -68,14 +83,13 @@ private final class SASUKEAuthCoordinator {
         }
         sceneRetryCount = 0
 
-        previousKeyWindow = scene.windows.first(where: \.isKeyWindow)
         let viewController = SASUKEAuthViewController()
-        let window = UIWindow(windowScene: scene)
         window.rootViewController = viewController
         window.windowLevel = .alert + 1
         controller = viewController
         overlayWindow = window
         window.makeKeyAndVisible()
+        NSLog("[TinhBatLucAuth] KEY gate window presented")
         viewController.beginAuthentication()
     }
 
