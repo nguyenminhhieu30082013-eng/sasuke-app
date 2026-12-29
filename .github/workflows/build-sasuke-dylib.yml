@@ -3,7 +3,7 @@ name: Build SASUKE Auth Dylib
 
 on:
   push:
-    branches: [main, fix/sasuke-ui-touch-ffvn-fixban]
+    branches: [main, fix/sasuke-ui-touch-ffvn-fixban, restore-build-5]
     paths:
       - 'SASUKEAuthDylib/**'
       - '.github/workflows/build-sasuke-dylib.yml'
