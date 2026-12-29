@@ -1,5 +1,5 @@
 name: Build SASUKE Auth Dylib
-# arm64 standalone library build
+# arm64 standalone library build with automatic KEY gate launch
 
 on:
   push:
@@ -26,11 +26,17 @@ jobs:
           set -euo pipefail
           mkdir -p build
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          clang -fobjc-arc -fmodules \
+            -target arm64-apple-ios15.0 \
+            -isysroot "$SDK" \
+            -c SASUKEAuthDylib/Sources/SASUKEAuthBootstrap.m \
+            -o build/SASUKEAuthBootstrap.o
           swiftc -swift-version 5 -O -emit-library \
             -module-name SASUKEAuth \
             -target arm64-apple-ios15.0 \
             -sdk "$SDK" \
             SASUKEAuthDylib/Sources/SASUKEAuth.swift \
+            build/SASUKEAuthBootstrap.o \
             -framework Foundation -framework UIKit -framework WebKit -framework Security \
             -Xlinker -install_name -Xlinker @rpath/SASUKEAuth.dylib \
             -o build/SASUKEAuth.dylib
