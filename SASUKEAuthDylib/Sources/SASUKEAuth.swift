@@ -32,13 +32,18 @@ private final class SASUKEAuthCoordinator {
     private var overlayWindow: UIWindow?
     private weak var previousKeyWindow: UIWindow?
     private var controller: SASUKEAuthViewController?
+    private var lifecycleObservers: [NSObjectProtocol] = []
 
     func start() {
         guard overlayWindow == nil else { return }
         guard let scene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
-            .first(where: { $0.activationState == .foregroundActive }) else { return }
+            .first(where: { $0.activationState == .foregroundActive }) else {
+            waitForForegroundScene()
+            return
+        }
 
+        removeLifecycleObservers()
         previousKeyWindow = scene.windows.first(where: \.isKeyWindow)
         let viewController = SASUKEAuthViewController()
         let window = UIWindow(windowScene: scene)
@@ -50,7 +55,27 @@ private final class SASUKEAuthCoordinator {
         viewController.beginAuthentication()
     }
 
+    private func waitForForegroundScene() {
+        guard lifecycleObservers.isEmpty else { return }
+        let center = NotificationCenter.default
+        let names: [Notification.Name] = [
+            UIApplication.didBecomeActiveNotification,
+            UIScene.didActivateNotification
+        ]
+        lifecycleObservers = names.map { name in
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.start() }
+            }
+        }
+    }
+
+    private func removeLifecycleObservers() {
+        lifecycleObservers.forEach(NotificationCenter.default.removeObserver)
+        lifecycleObservers.removeAll()
+    }
+
     func stop() {
+        removeLifecycleObservers()
         overlayWindow?.isHidden = true
         overlayWindow = nil
         controller = nil
