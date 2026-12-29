@@ -1,4 +1,5 @@
 name: Build SASUKE Auth Dylib
+# arm64 standalone library build
 
 on:
   push:
