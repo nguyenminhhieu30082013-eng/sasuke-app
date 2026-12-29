@@ -40,9 +40,10 @@ private final class SASUKEAuthCoordinator {
         guard let scene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
             .first(where: { $0.activationState == .foregroundActive }) else {
-            // The injected library can load before the host app's scene becomes active.
-            // Retry briefly instead of silently abandoning the KEY gate.
-            guard sceneRetryCount < 30 else { return }
+            // The injected library may load before UIApplication/UIScene is ready.
+            // Keep retrying through delayed host-app startup instead of silently
+            // abandoning the KEY gate after a short launch window.
+            guard sceneRetryCount < 120 else { return }
             sceneRetryCount += 1
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
                 self?.start()
