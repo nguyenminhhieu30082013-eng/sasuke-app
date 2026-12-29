@@ -5,6 +5,7 @@ A loadable iOS dynamic library that displays the existing Tinh Bat Luc KEY page 
 ## Existing Worker contract
 
 - KEY page: https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/
+- New Admin-generated KEY format: `tinhbatluc-app-xxxxx` (the Worker accepts the exact generated key; previously issued keys remain valid).
 - Native verification: POST /api/native/verify
 - Existing-session validation: GET /api/native/session
 - The existing page creates a 48-character hexadecimal device ID in localStorage.TBL_DEVICE_ID.
