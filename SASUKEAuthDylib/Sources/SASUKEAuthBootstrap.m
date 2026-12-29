@@ -9,25 +9,12 @@ void SASUKEAuthStart(void);
 }
 #endif
 
-// Runs when the dylib is loaded into the host app. Wait until UIKit reports
-// the app is active before presenting the KEY gate.
+// Start the gate as soon as the image is loaded. The Swift coordinator waits
+// for a foreground-active UIWindowScene before presenting its overlay, so this
+// also handles libraries loaded before UIApplication/UIScene finishes launch.
 __attribute__((constructor))
 static void SASUKEAuthAutomaticLaunch(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
-        if ([UIApplication sharedApplication].applicationState == UIApplicationStateActive) {
-            SASUKEAuthStart();
-            return;
-        }
-
-        __block id observer = nil;
-        observer = [center addObserverForName:UIApplicationDidBecomeActiveNotification
-                                       object:nil
-                                        queue:[NSOperationQueue mainQueue]
-                                   usingBlock:^(__unused NSNotification *note) {
-            [center removeObserver:observer];
-            observer = nil;
-            SASUKEAuthStart();
-        }];
+        SASUKEAuthStart();
     });
 }
