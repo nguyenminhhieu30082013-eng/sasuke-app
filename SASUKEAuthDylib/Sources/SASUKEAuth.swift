@@ -36,6 +36,8 @@ private final class SASUKEAuthCoordinator {
     private var controller: SASUKEAuthViewController?
     private var sceneRetryCount = 0
     private var lifecycleObservers: [NSObjectProtocol] = []
+    private var hasHandledInitialActivation = false
+    private let backgroundTimestampKey = "sasuke.auth.background.timestamp"
 
     private init() {
         let center = NotificationCenter.default
@@ -45,18 +47,52 @@ private final class SASUKEAuthCoordinator {
             Task { @MainActor in self?.start() }
         })
         lifecycleObservers.append(center.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.recordBackgroundTime() }
+        })
+        lifecycleObservers.append(center.addObserver(
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in self?.start() }
+            Task { @MainActor in self?.handleForegroundActivation() }
         })
         lifecycleObservers.append(center.addObserver(
             forName: UIScene.didActivateNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in self?.start() }
+            Task { @MainActor in self?.handleForegroundActivation() }
         })
     }
 
+    private func recordBackgroundTime() {
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: backgroundTimestampKey)
+    }
+
+    private func handleForegroundActivation() {
+        // The first activation is covered by the launch/bootstrap start.
+        // Subsequent resumes only reopen the KEY gate after 60 seconds in background.
+        guard hasHandledInitialActivation else {
+            hasHandledInitialActivation = true
+            if overlayWindow == nil { start() }
+            return
+        }
+
+        let defaults = UserDefaults.standard
+        guard let backgroundTime = defaults.object(forKey: backgroundTimestampKey) as? TimeInterval else {
+            return
+        }
+        defaults.removeObject(forKey: backgroundTimestampKey)
+
+        let elapsed = Date().timeIntervalSince1970 - backgroundTime
+        if elapsed >= 60 {
+            NSLog("[TinhBatLucAuth] Background timeout reached (%.1f s); requiring KEY again", elapsed)
+            start()
+        } else {
+            NSLog("[TinhBatLucAuth] Background duration %.1f s; keeping current KEY session", elapsed)
+        }
+    }
+
     func start() {
+        hasHandledInitialActivation = true
         guard overlayWindow == nil else { return }
         let activeScene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
