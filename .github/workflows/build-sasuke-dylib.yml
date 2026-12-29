@@ -1,5 +1,5 @@
-name: Build SASUKE Auth Dylib
-# arm64 standalone library build with automatic KEY gate launch
+name: Build 𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽 Dylib
+# Standalone iOS arm64 dynamic library build
 
 on:
   push:
@@ -20,7 +20,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build iOS arm64 dynamic library
+      - name: Build branded iOS arm64 dynamic library
         shell: bash
         run: |
           set -euo pipefail
@@ -30,34 +30,34 @@ jobs:
             -target arm64-apple-ios15.0 \
             -isysroot "$SDK" \
             -c SASUKEAuthDylib/Sources/SASUKEAuthBootstrap.m \
-            -o build/SASUKEAuthBootstrap.o
+            -o build/TinhBatLucBootstrap.o
           swiftc -swift-version 5 -O -emit-library \
-            -module-name SASUKEAuth \
+            -module-name TinhBatLucAuth \
             -target arm64-apple-ios15.0 \
             -sdk "$SDK" \
             SASUKEAuthDylib/Sources/SASUKEAuth.swift \
-            build/SASUKEAuthBootstrap.o \
+            build/TinhBatLucBootstrap.o \
             -framework Foundation -framework UIKit -framework WebKit -framework Security \
-            -Xlinker -install_name -Xlinker @rpath/SASUKEAuth.dylib \
-            -o build/SASUKEAuth.dylib
-          file build/SASUKEAuth.dylib
-          lipo -info build/SASUKEAuth.dylib
-          xcrun vtool -show-build build/SASUKEAuth.dylib
+            -Xlinker -install_name -Xlinker @rpath/TinhBatLuc.dylib \
+            -o build/TinhBatLuc.dylib
+          file build/TinhBatLuc.dylib
+          lipo -info build/TinhBatLuc.dylib
+          xcrun vtool -show-build build/TinhBatLuc.dylib
 
-      - name: Package source and integration header
+      - name: Package integration header and source
         shell: bash
         run: |
           set -euo pipefail
-          cp SASUKEAuthDylib/Include/SASUKEAuth.h build/
-          ditto -c -k --sequesterRsrc --keepParent SASUKEAuthDylib build/SASUKEAuth-source.zip
+          cp SASUKEAuthDylib/Include/SASUKEAuth.h build/TinhBatLuc.h
+          ditto -c -k --sequesterRsrc --keepParent SASUKEAuthDylib build/TinhBatLuc-source.zip
 
-      - name: Upload Dylib artifacts
+      - name: Upload branded Dylib artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: SASUKEAuth-iOS-arm64
+          name: TinhBatLuc-iOS-arm64
           path: |
-            build/SASUKEAuth.dylib
-            build/SASUKEAuth.h
-            build/SASUKEAuth-source.zip
+            build/TinhBatLuc.dylib
+            build/TinhBatLuc.h
+            build/TinhBatLuc-source.zip
           if-no-files-found: error
           retention-days: 30
