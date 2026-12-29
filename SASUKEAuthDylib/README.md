@@ -24,7 +24,7 @@ A dylib is a library, not an installable iOS app. The host app must embed and co
 
 Include `TinhBatLuc.h` in the host target and link/embed `TinhBatLuc.dylib`. The header preserves the exported C API names `SASUKEAuthSetCompletion`, `SASUKEAuthStart`, and `SASUKEAuthStop` for compatibility.
 
-The completion callback receives 1 only after the Worker issues a valid native token or validates a stored token. Every app entry displays the KEY page and requires the user to press the page's verify action again; a previously issued native token never bypasses this step. The last submitted KEY is stored in Keychain service `com.sasuke.key-auth`, account `remembered-key`, and is prefilled into the hosted KEY form. The native token and server-issued expiry may still be stored for compatibility, but are not used to skip the page.
+The completion callback receives 1 only after the Worker issues a valid native token or validates a stored token. The first app launch displays the KEY page. When the app enters background, the dylib persists the background timestamp; returning in under 60 seconds keeps the current session, while returning after 60 seconds (including after the app was terminated while backgrounded) displays the KEY page again and requires the hosted page's verify action. The last submitted KEY is stored in Keychain service `com.sasuke.key-auth`, account `remembered-key`, and is prefilled into the hosted KEY form. The native token and server-issued expiry may still be stored for compatibility, but are not used to bypass a required KEY prompt.
 
 ## Important
 
