@@ -1,0 +1,56 @@
+name: Build SASUKE Auth Dylib
+
+on:
+  push:
+    branches: [main, fix/sasuke-ui-touch-ffvn-fixban]
+    paths:
+      - 'SASUKEAuthDylib/**'
+      - '.github/workflows/build-sasuke-dylib.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-arm64:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build iOS arm64 dynamic library
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          swiftc -swift-version 5 -O -emit-library \
+            -module-name SASUKEAuth \
+            -target arm64-apple-ios15.0 \
+            -sdk "$SDK" \
+            SASUKEAuthDylib/Sources/SASUKEAuth.swift \
+            -framework Foundation -framework UIKit -framework WebKit -framework Security \
+            -Xlinker -install_name -Xlinker @rpath/SASUKEAuth.dylib \
+            -o build/SASUKEAuth.dylib
+          file build/SASUKEAuth.dylib
+          lipo -info build/SASUKEAuth.dylib
+          xcrun vtool -show-build build/SASUKEAuth.dylib
+
+      - name: Package source and integration header
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp SASUKEAuthDylib/Include/SASUKEAuth.h build/
+          ditto -c -k --sequesterRsrc --keepParent SASUKEAuthDylib build/SASUKEAuth-source.zip
+
+      - name: Upload Dylib artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SASUKEAuth-iOS-arm64
+          path: |
+            build/SASUKEAuth.dylib
+            build/SASUKEAuth.h
+            build/SASUKEAuth-source.zip
+          if-no-files-found: error
+          retention-days: 30
