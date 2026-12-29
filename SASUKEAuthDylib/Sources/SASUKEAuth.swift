@@ -33,12 +33,23 @@ private final class SASUKEAuthCoordinator {
     private var overlayWindow: UIWindow?
     private weak var previousKeyWindow: UIWindow?
     private var controller: SASUKEAuthViewController?
+    private var sceneRetryCount = 0
 
     func start() {
         guard overlayWindow == nil else { return }
         guard let scene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
-            .first(where: { $0.activationState == .foregroundActive }) else { return }
+            .first(where: { $0.activationState == .foregroundActive }) else {
+            // The injected library can load before the host app's scene becomes active.
+            // Retry briefly instead of silently abandoning the KEY gate.
+            guard sceneRetryCount < 30 else { return }
+            sceneRetryCount += 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.start()
+            }
+            return
+        }
+        sceneRetryCount = 0
 
         previousKeyWindow = scene.windows.first(where: \.isKeyWindow)
         let viewController = SASUKEAuthViewController()
