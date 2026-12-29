@@ -1,0 +1,288 @@
+import Foundation
+import UIKit
+import WebKit
+import Security
+
+private let sasukeWorker = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/")!
+private let sasukeKeychainService = "com.sasuke.key-auth"
+private let sasukeKeychainAccount = "verified-key"
+private let sasukeExpiryDefaultsKey = "sasuke.key.expiry"
+
+public typealias SASUKEAuthCompletion = @convention(c) (Int32) -> Void
+private var sasukeCompletion: SASUKEAuthCompletion?
+
+@_cdecl("SASUKEAuthSetCompletion")
+public func SASUKEAuthSetCompletion(_ callback: SASUKEAuthCompletion?) {
+    DispatchQueue.main.async { sasukeCompletion = callback }
+}
+
+@_cdecl("SASUKEAuthStart")
+public func SASUKEAuthStart() {
+    DispatchQueue.main.async { SASUKEAuthCoordinator.shared.start() }
+}
+
+@_cdecl("SASUKEAuthStop")
+public func SASUKEAuthStop() {
+    DispatchQueue.main.async { SASUKEAuthCoordinator.shared.stop() }
+}
+
+@MainActor
+private final class SASUKEAuthCoordinator {
+    static let shared = SASUKEAuthCoordinator()
+    private var overlayWindow: UIWindow?
+    private weak var previousKeyWindow: UIWindow?
+    private var controller: SASUKEAuthViewController?
+
+    func start() {
+        guard overlayWindow == nil else { return }
+        guard let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive }) else { return }
+
+        previousKeyWindow = scene.windows.first(where: \.isKeyWindow)
+        let viewController = SASUKEAuthViewController()
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = viewController
+        window.windowLevel = .alert + 1
+        controller = viewController
+        overlayWindow = window
+        window.makeKeyAndVisible()
+        viewController.beginAuthentication()
+    }
+
+    func stop() {
+        overlayWindow?.isHidden = true
+        overlayWindow = nil
+        controller = nil
+        previousKeyWindow?.makeKey()
+        previousKeyWindow = nil
+    }
+
+    func finish(success: Bool) {
+        NotificationCenter.default.post(
+            name: Notification.Name("SASUKEAuthDidFinish"),
+            object: nil,
+            userInfo: ["success": success]
+        )
+        sasukeCompletion?(success ? 1 : 0)
+        stop()
+    }
+}
+
+@MainActor
+private final class SASUKEAuthViewController: UIViewController, WKNavigationDelegate, WKScriptMessageHandler {
+    private let statusLabel = UILabel()
+    private var webView: WKWebView!
+    private var pendingCredentials: (key: String, deviceID: String)?
+    private var pendingRepoRedirect = false
+    private var verificationInProgress = false
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor(red: 0.035, green: 0.04, blue: 0.055, alpha: 1)
+
+        statusLabel.text = "Xác thực KEY · Tịnh Bất Lực"
+        statusLabel.textColor = .white
+        statusLabel.font = .systemFont(ofSize: 13, weight: .medium)
+        statusLabel.numberOfLines = 2
+        statusLabel.textAlignment = .center
+        statusLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        let contentController = WKUserContentController()
+        let bridgeScript = """
+        (() => {
+          const originalFetch = window.fetch.bind(window);
+          window.fetch = function(input, init) {
+            try {
+              const requestURL = typeof input === 'string' ? input : input.url;
+              const path = new URL(requestURL, location.href).pathname;
+              if (path === '/api/verify' && init && typeof init.body === 'string') {
+                const payload = JSON.parse(init.body);
+                if (payload.key && payload.deviceId && window.webkit && window.webkit.messageHandlers.sasukeKey) {
+                  window.webkit.messageHandlers.sasukeKey.postMessage({
+                    key: String(payload.key), deviceId: String(payload.deviceId)
+                  });
+                }
+              }
+            } catch (_) {}
+            return originalFetch(input, init);
+          };
+        })();
+        """
+        contentController.addUserScript(WKUserScript(
+            source: bridgeScript,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        ))
+        contentController.add(self, name: "sasukeKey")
+
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController = contentController
+        webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.navigationDelegate = self
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        webView.isOpaque = false
+        webView.backgroundColor = view.backgroundColor
+        webView.scrollView.backgroundColor = view.backgroundColor
+
+        view.addSubview(statusLabel)
+        view.addSubview(webView)
+        NSLayoutConstraint.activate([
+            statusLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            statusLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            statusLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+            statusLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 28),
+            webView.topAnchor.constraint(equalTo: statusLabel.bottomAnchor, constant: 8),
+            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+    }
+
+    func beginAuthentication() {
+        if let token = SASUKEKeychain.loadToken() {
+            validateExistingSession(token: token)
+        } else {
+            loadKeyPage()
+        }
+    }
+
+    private func loadKeyPage() {
+        statusLabel.text = "Xác thực KEY · Tịnh Bất Lực"
+        webView.load(URLRequest(url: sasukeWorker))
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "sasukeKey",
+              let body = message.body as? [String: Any],
+              let key = body["key"] as? String, !key.isEmpty,
+              let deviceID = body["deviceId"] as? String,
+              deviceID.range(of: "^[a-fA-F0-9]{48,128}$", options: .regularExpression) != nil else { return }
+        pendingCredentials = (key, deviceID)
+        if pendingRepoRedirect { verifyNativeSession() }
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if let url = navigationAction.request.url,
+           url.host == sasukeWorker.host,
+           url.path == "/repo" {
+            decisionHandler(.cancel)
+            pendingRepoRedirect = true
+            statusLabel.text = "Đang xác nhận phiên KEY trên máy chủ..."
+            verifyNativeSession()
+            return
+        }
+        decisionHandler(.allow)
+    }
+
+    private func verifyNativeSession() {
+        guard pendingRepoRedirect, !verificationInProgress,
+              let credentials = pendingCredentials else { return }
+        verificationInProgress = true
+
+        var request = URLRequest(url: sasukeWorker.appendingPathComponent("api/native/verify"))
+        request.httpMethod = "POST"
+        request.timeoutInterval = 20
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: [
+            "key": credentials.key,
+            "deviceId": credentials.deviceID
+        ])
+
+        URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let payload = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.verificationInProgress = false
+                guard status == 200,
+                      let payload,
+                      payload["ok"] as? Bool == true,
+                      let token = payload["token"] as? String,
+                      !token.isEmpty else {
+                    self.statusLabel.text = (payload?["message"] as? String)
+                        ?? (error == nil ? "Không xác nhận được phiên KEY (HTTP \(status)). Vui lòng thử lại." : "Không kết nối được máy chủ xác thực.")
+                    self.pendingRepoRedirect = false
+                    self.pendingCredentials = nil
+                    return
+                }
+                SASUKEKeychain.saveToken(token)
+                if let expiry = payload["expiresAt"] as? NSNumber {
+                    UserDefaults.standard.set(expiry.doubleValue, forKey: sasukeExpiryDefaultsKey)
+                }
+                SASUKEAuthCoordinator.shared.finish(success: true)
+            }
+        }.resume()
+    }
+
+    private func validateExistingSession(token: String) {
+        let storedExpiry = UserDefaults.standard.double(forKey: sasukeExpiryDefaultsKey)
+        if storedExpiry > 0 && Date().timeIntervalSince1970 * 1000 >= storedExpiry {
+            SASUKEKeychain.deleteToken()
+            UserDefaults.standard.removeObject(forKey: sasukeExpiryDefaultsKey)
+            loadKeyPage()
+            return
+        }
+
+        var request = URLRequest(url: sasukeWorker.appendingPathComponent("api/native/session"))
+        request.httpMethod = "GET"
+        request.timeoutInterval = 15
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        URLSession.shared.dataTask(with: request) { [weak self] data, response, _ in
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let payload = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if status == 200, payload?["ok"] as? Bool == true {
+                    SASUKEAuthCoordinator.shared.finish(success: true)
+                } else {
+                    SASUKEKeychain.deleteToken()
+                    UserDefaults.standard.removeObject(forKey: sasukeExpiryDefaultsKey)
+                    self.loadKeyPage()
+                }
+            }
+        }.resume()
+    }
+}
+
+private enum SASUKEKeychain {
+    static func loadToken() -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: sasukeKeychainService,
+            kSecAttrAccount as String: sasukeKeychainAccount,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    static func saveToken(_ token: String) {
+        let data = Data(token.utf8)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: sasukeKeychainService,
+            kSecAttrAccount as String: sasukeKeychainAccount
+        ]
+        let attributes: [String: Any] = [kSecValueData as String: data]
+        let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if status == errSecItemNotFound {
+            var insert = query
+            insert[kSecValueData as String] = data
+            SecItemAdd(insert as CFDictionary, nil)
+        }
+    }
+
+    static func deleteToken() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: sasukeKeychainService,
+            kSecAttrAccount as String: sasukeKeychainAccount
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+}
