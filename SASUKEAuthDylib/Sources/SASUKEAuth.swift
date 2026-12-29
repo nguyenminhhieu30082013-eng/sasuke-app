@@ -3,6 +3,7 @@ import UIKit
 import WebKit
 import Security
 
+// KEY strings are generated and validated by the existing Worker; no local hard-coded key format.
 private let sasukeWorker = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/")!
 private let sasukeKeychainService = "com.sasuke.key-auth"
 private let sasukeKeychainAccount = "verified-key"
