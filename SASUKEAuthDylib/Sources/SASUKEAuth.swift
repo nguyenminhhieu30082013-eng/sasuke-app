@@ -7,6 +7,7 @@ import Security
 private let sasukeWorker = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/")!
 private let sasukeKeychainService = "com.sasuke.key-auth"
 private let sasukeKeychainAccount = "verified-key"
+private let sasukeRememberedKeyAccount = "remembered-key"
 private let sasukeExpiryDefaultsKey = "sasuke.key.expiry"
 
 public typealias SASUKEAuthCompletion = @convention(c) (Int32) -> Void
@@ -157,6 +158,36 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         ))
+        if let rememberedKey = SASUKEKeychain.loadRememberedKey(),
+           let encoded = try? JSONSerialization.data(withJSONObject: [rememberedKey]),
+           let json = String(data: encoded, encoding: .utf8) {
+            let prefillScript = """
+            (() => {
+              const savedKey = \(json)[0];
+              const fill = () => {
+                const fields = Array.from(document.querySelectorAll('input'))
+                  .filter(el => !el.disabled && el.type !== 'hidden' && el.getClientRects().length);
+                const target = fields.find(el =>
+                  /key|license|serial|mã/i.test((el.name || '') + ' ' + (el.id || '') + ' ' + (el.placeholder || ''))
+                ) || fields.find(el => el.type === 'password') || fields[0];
+                if (!target || !savedKey) return;
+                const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+                setter.call(target, savedKey);
+                target.dispatchEvent(new Event('input', { bubbles: true }));
+                target.dispatchEvent(new Event('change', { bubbles: true }));
+              };
+              document.addEventListener('DOMContentLoaded', fill, { once: true });
+              new MutationObserver(fill).observe(document.documentElement, { childList: true, subtree: true });
+              fill();
+            })();
+            """
+            contentController.addUserScript(WKUserScript(
+                source: prefillScript,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true
+            ))
+        }
+
         contentController.add(self, name: "sasukeKey")
 
         let configuration = WKWebViewConfiguration()
@@ -183,11 +214,8 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
     }
 
     func beginAuthentication() {
-        if let token = SASUKEKeychain.loadToken() {
-            validateExistingSession(token: token)
-        } else {
-            loadKeyPage()
-        }
+        // Always show the KEY page on every app entry; never trust a cached session to bypass it.
+        loadKeyPage()
     }
 
     private func loadKeyPage() {
@@ -211,6 +239,7 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
               let deviceID = body["deviceId"] as? String,
               deviceID.range(of: "^[a-fA-F0-9]{48,128}$", options: .regularExpression) != nil else { return }
         pendingCredentials = (key, deviceID)
+        SASUKEKeychain.saveRememberedKey(key)
         if pendingRepoRedirect { verifyNativeSession() }
     }
 
@@ -268,34 +297,7 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
         }.resume()
     }
 
-    private func validateExistingSession(token: String) {
-        let storedExpiry = UserDefaults.standard.double(forKey: sasukeExpiryDefaultsKey)
-        if storedExpiry > 0 && Date().timeIntervalSince1970 * 1000 >= storedExpiry {
-            SASUKEKeychain.deleteToken()
-            UserDefaults.standard.removeObject(forKey: sasukeExpiryDefaultsKey)
-            loadKeyPage()
-            return
-        }
 
-        var request = URLRequest(url: sasukeWorker.appendingPathComponent("api/native/session"))
-        request.httpMethod = "GET"
-        request.timeoutInterval = 15
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        URLSession.shared.dataTask(with: request) { [weak self] data, response, _ in
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            let payload = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-            DispatchQueue.main.async {
-                guard let self else { return }
-                if status == 200, payload?["ok"] as? Bool == true {
-                    SASUKEAuthCoordinator.shared.finish(success: true)
-                } else {
-                    SASUKEKeychain.deleteToken()
-                    UserDefaults.standard.removeObject(forKey: sasukeExpiryDefaultsKey)
-                    self.loadKeyPage()
-                }
-            }
-        }.resume()
-    }
 }
 
 private enum SASUKEKeychain {
@@ -304,6 +306,36 @@ private enum SASUKEKeychain {
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: sasukeKeychainService,
             kSecAttrAccount as String: sasukeKeychainAccount,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    static func saveRememberedKey(_ key: String) {
+        let data = Data(key.utf8)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: sasukeKeychainService,
+            kSecAttrAccount as String: sasukeRememberedKeyAccount
+        ]
+        let attributes: [String: Any] = [kSecValueData as String: data]
+        let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if status == errSecItemNotFound {
+            var insert = query
+            insert[kSecValueData as String] = data
+            SecItemAdd(insert as CFDictionary, nil)
+        }
+    }
+
+    static func loadRememberedKey() -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: sasukeKeychainService,
+            kSecAttrAccount as String: sasukeRememberedKeyAccount,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne
         ]
