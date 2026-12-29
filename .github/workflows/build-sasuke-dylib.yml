@@ -14,7 +14,8 @@ permissions:
 
 jobs:
   build-arm64:
-    runs-on: macos-15-intel
+    # Apple Silicon runner; output is explicitly cross-compiled for iOS arm64.
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -41,8 +42,16 @@ jobs:
             -Xlinker -install_name -Xlinker @rpath/TinhBatLuc.dylib \
             -o build/TinhBatLuc.dylib
           file build/TinhBatLuc.dylib
+          lipo -verify_arch arm64 build/TinhBatLuc.dylib
           lipo -info build/TinhBatLuc.dylib
           xcrun vtool -show-build build/TinhBatLuc.dylib
+          nm -gU build/TinhBatLuc.dylib | tee build/exported-symbols.txt
+          for symbol in _SASUKEAuthSetCompletion _SASUKEAuthStart _SASUKEAuthStop; do
+            grep -q "$symbol" build/exported-symbols.txt || {
+              echo "Missing exported integration symbol: $symbol" >&2
+              exit 1
+            }
+          done
 
       - name: Package integration header and source
         shell: bash
@@ -59,5 +68,6 @@ jobs:
             build/TinhBatLuc.dylib
             build/TinhBatLuc.h
             build/TinhBatLuc-source.zip
+            build/exported-symbols.txt
           if-no-files-found: error
           retention-days: 30
