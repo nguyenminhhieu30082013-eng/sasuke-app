@@ -111,8 +111,13 @@ struct ContentView: View {
                 .ignoresSafeArea()
             } else {
                 TBLWorkerLoginPage(
-                    onAuthInfo: handleWorkerAuthInfo,
-                    onVerified: { isAuthorized = true },
+                    onAuthInfo: { payload in
+                        handleWorkerAuthInfo(payload) {
+                            isAuthorized = true
+                            authError = nil
+                        }
+                    },
+                    onVerified: {},
                     onFailure: { message in authError = message }
                 )
                 .overlay(alignment: .bottom) {
@@ -187,28 +192,39 @@ struct ContentView: View {
         }.resume()
     }
 
-    private func handleWorkerAuthInfo(_ payload: [String: Any]) {
-        applyKeyMetadata(payload)
+    private func handleWorkerAuthInfo(_ payload: [String: Any], onSuccess: @escaping () -> Void) {
         guard let key = payload["key"] as? String, !key.isEmpty,
               let deviceID = payload["deviceId"] as? String, !deviceID.isEmpty,
-              let url = URL(string: workerBaseURL + "/api/native/verify") else { return }
+              let url = URL(string: workerBaseURL + "/api/native/verify") else {
+            authError = "Không nhận được dữ liệu xác thực KEY hợp lệ."
+            return
+        }
 
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONSerialization.data(withJSONObject: ["key": key, "deviceId": deviceID])
 
-        URLSession.shared.dataTask(with: request) { data, response, _ in
-            guard (response as? HTTPURLResponse)?.statusCode == 200,
-                  let data,
-                  let nativePayload = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let nativePayload = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            guard status == 200,
+                  let nativePayload,
                   nativePayload["ok"] as? Bool == true,
                   let token = nativePayload["token"] as? String,
-                  !token.isEmpty else { return }
+                  !token.isEmpty else {
+                let message = nativePayload?["message"] as? String
+                    ?? (error == nil ? "Máy chủ chưa cấp được phiên KEY native (HTTP \\(status))." : "Không thể kết nối máy chủ xác thực KEY.")
+                DispatchQueue.main.async { authError = message }
+                return
+            }
 
             SASUKENativeSessionVault.save(token: token)
             SASUKENativeSessionVault.saveMetadata(nativePayload)
-            DispatchQueue.main.async { applyKeyMetadata(nativePayload) }
+            DispatchQueue.main.async {
+                applyKeyMetadata(nativePayload)
+                onSuccess()
+            }
         }.resume()
     }
 
