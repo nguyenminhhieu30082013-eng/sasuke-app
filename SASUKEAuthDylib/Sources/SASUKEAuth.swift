@@ -179,7 +179,7 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
               if (path === '/api/verify' && init && typeof init.body === 'string') {
                 const payload = JSON.parse(init.body);
                 if (payload.key && payload.deviceId && window.webkit && window.webkit.messageHandlers.silecCredentials) {
-                  window.webkit.messageHandlers.sasukeKey.postMessage({
+                  window.webkit.messageHandlers.silecCredentials.postMessage({
                     key: String(payload.key), deviceId: String(payload.deviceId)
                   });
                 }
