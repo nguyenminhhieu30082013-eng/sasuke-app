@@ -4,7 +4,7 @@ import WebKit
 import Security
 
 // KEY strings are generated and validated by the existing Worker; no local hard-coded key format.
-private let sasukeWorker = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/")!
+private let sasukeWorker = URL(string: "https://seller-silec.hk5ypn8wvy-437.workers.dev/")!
 private let sasukeKeychainService = "com.sasuke.key-auth"
 private let sasukeKeychainAccount = "verified-key"
 private let sasukeRememberedKeyAccount = "remembered-key"
@@ -154,7 +154,7 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
     private let statusLabel = UILabel()
     private var webView: WKWebView!
     private var pendingCredentials: (key: String, deviceID: String)?
-    private var pendingRepoRedirect = false
+    private var pendingPageSuccess = false
     private var verificationInProgress = false
 
     override func viewDidLoad() {
@@ -178,7 +178,7 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
               const path = new URL(requestURL, location.href).pathname;
               if (path === '/api/verify' && init && typeof init.body === 'string') {
                 const payload = JSON.parse(init.body);
-                if (payload.key && payload.deviceId && window.webkit && window.webkit.messageHandlers.sasukeKey) {
+                if (payload.key && payload.deviceId && window.webkit && window.webkit.messageHandlers.silecCredentials) {
                   window.webkit.messageHandlers.sasukeKey.postMessage({
                     key: String(payload.key), deviceId: String(payload.deviceId)
                   });
@@ -224,7 +224,8 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
             ))
         }
 
-        contentController.add(self, name: "sasukeKey")
+        contentController.add(self, name: "silecCredentials")
+        contentController.add(self, name: "silecAuth")
 
         let configuration = WKWebViewConfiguration()
         configuration.userContentController = contentController
@@ -269,36 +270,32 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.name == "sasukeKey",
-              let body = message.body as? [String: Any],
-              let key = body["key"] as? String, !key.isEmpty,
-              let deviceID = body["deviceId"] as? String,
-              deviceID.range(of: "^[a-fA-F0-9]{48,128}$", options: .regularExpression) != nil else { return }
-        pendingCredentials = (key, deviceID)
-        SASUKEKeychain.saveRememberedKey(key)
-        if pendingRepoRedirect { verifyNativeSession() }
-    }
-
-    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
-                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        if let url = navigationAction.request.url,
-           url.host == sasukeWorker.host,
-           url.path == "/repo" {
-            decisionHandler(.cancel)
-            pendingRepoRedirect = true
-            statusLabel.text = "Đang xác nhận phiên KEY trên máy chủ..."
-            verifyNativeSession()
+        if message.name == "silecCredentials" {
+            guard let body = message.body as? [String: Any],
+                  let key = body["key"] as? String, !key.isEmpty,
+                  let deviceID = body["deviceId"] as? String,
+                  deviceID.range(of: "^[a-fA-F0-9]{48,128}$", options: .regularExpression) != nil else { return }
+            pendingCredentials = (key, deviceID)
+            SASUKEKeychain.saveRememberedKey(key)
+            if pendingPageSuccess { verifyNativeSession() }
             return
         }
-        decisionHandler(.allow)
+
+        if message.name == "silecAuth",
+           let body = message.body as? [String: Any],
+           body["ok"] as? Bool == true {
+            pendingPageSuccess = true
+            statusLabel.text = "Si Lếc đã chấp nhận KEY. Đang xác nhận lại..."
+            verifyNativeSession()
+        }
     }
 
     private func verifyNativeSession() {
-        guard pendingRepoRedirect, !verificationInProgress,
+        guard pendingPageSuccess, !verificationInProgress,
               let credentials = pendingCredentials else { return }
         verificationInProgress = true
 
-        var request = URLRequest(url: sasukeWorker.appendingPathComponent("api/native/verify"))
+        var request = URLRequest(url: sasukeWorker.appendingPathComponent("api/verify"))
         request.httpMethod = "POST"
         request.timeoutInterval = 20
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -313,26 +310,21 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.verificationInProgress = false
-                guard status == 200,
-                      let payload,
-                      payload["ok"] as? Bool == true,
-                      let token = payload["token"] as? String,
-                      !token.isEmpty else {
+                guard status == 200, payload?["ok"] as? Bool == true else {
                     self.statusLabel.text = (payload?["message"] as? String)
-                        ?? (error == nil ? "Không xác nhận được phiên KEY (HTTP \(status)). Vui lòng thử lại." : "Không kết nối được máy chủ xác thực.")
-                    self.pendingRepoRedirect = false
+                        ?? (error == nil ? "Si Lếc chưa xác nhận được KEY (HTTP \(status)). Vui lòng thử lại." : "Không kết nối được máy chủ Si Lếc.")
+                    self.pendingPageSuccess = false
                     self.pendingCredentials = nil
                     return
                 }
-                SASUKEKeychain.saveToken(token)
-                if let expiry = payload["expiresAt"] as? NSNumber {
+                if let expiry = payload?["expiresAt"] as? NSNumber {
                     UserDefaults.standard.set(expiry.doubleValue, forKey: sasukeExpiryDefaultsKey)
                 }
+                self.statusLabel.text = "Xác thực KEY Si Lếc thành công."
                 SASUKEAuthCoordinator.shared.finish(success: true)
             }
         }.resume()
     }
-
 
 }
 
