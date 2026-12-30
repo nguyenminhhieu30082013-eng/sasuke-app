@@ -1,33 +1,28 @@
-# 𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽 Dylib (iOS arm64)
+# Si Lếc Authentication Dylib (iOS arm64)
 
-Standalone branded dynamic library output: `TinhBatLuc.dylib`.
+This is the original SASUKE authentication dylib mechanism connected to the Si Lếc KEY service.
 
-This library displays the existing Tinh Bat Luc KEY page in WKWebView and establishes a native session with the existing Worker.
+## Si Lếc Worker contract
 
-## Existing Worker contract
+- KEY page: https://seller-silec.hk5ypn8wvy-437.workers.dev/
+- Verification endpoint: POST /api/verify
+- Request JSON: { "key": "...", "deviceId": "..." }
+- Success requires HTTP 200 and { "ok": true }.
 
-- KEY page: https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/
-- Native verification: POST /api/native/verify
-- Existing-session validation: GET /api/native/session
-- The dylib observes the successful /repo navigation, then independently verifies the same key/device pair with the native endpoint before reporting success.
+The hosted Si Lếc page reports its successful verification to the native bridge. The dylib independently verifies the same KEY/device pair with the Worker before releasing the host app.
+
+## Preserved SASUKE mechanism
+
+- Existing constructor/bootstrap and launch/foreground retries.
+- Dedicated high-level authentication window that blocks the host app.
+- Existing WKWebView-based authentication presentation.
+- Native server-side verification before allowing the app to continue.
+- Keychain storage for the remembered KEY.
+- Background lifecycle handling; after 60 seconds in background, the KEY page is required again.
+- Existing exported C integration symbols: `SASUKEAuthSetCompletion`, `SASUKEAuthStart`, and `SASUKEAuthStop`.
 
 ## Build
 
-Run the GitHub Actions workflow named "Build 𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽 Dylib". It targets iOS 15.0+ arm64 and uploads:
-- `TinhBatLuc.dylib`
-- `TinhBatLuc.h`
-- `TinhBatLuc-source.zip`
+The existing workflow **Build 𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄🪽 Dylib** runs automatically after changes to this directory are pushed to `fix/sasuke-ui-touch-ffvn-fixban`. It targets iOS 15.0+ arm64 and uploads the dylib, header, and source archive.
 
-## Host-app integration
-
-A dylib is a library, not an installable iOS app. The host app must embed and code-sign it (or link/load it through its own Xcode target), then call the exported C entry point. This library does not self-inject into arbitrary apps.
-
-Include `TinhBatLuc.h` in the host target and link/embed `TinhBatLuc.dylib`. The header preserves the exported C API names `SASUKEAuthSetCompletion`, `SASUKEAuthStart`, and `SASUKEAuthStop` for compatibility.
-
-The completion callback receives 1 only after the Worker issues a valid native token or validates a stored token. The first app launch displays the KEY page. When the app enters background, the dylib persists the background timestamp; returning in under 60 seconds keeps the current session, while returning after 60 seconds (including after the app was terminated while backgrounded) displays the KEY page again and requires the hosted page's verify action. The last submitted KEY is stored in Keychain service `com.sasuke.key-auth`, account `remembered-key`, and is prefilled into the hosted KEY form. The native token and server-issued expiry may still be stored for compatibility, but are not used to bypass a required KEY prompt.
-
-## Important
-
-- The .dylib cannot be installed or launched by itself. iOS requires a host app, embedding, and valid code signing.
-- The library does not bypass signing, app protections, or the KEY server. It must be integrated into an app you own/control.
-- The build artifact is unsigned; the containing app must sign the embedded library during its normal signing process.
+The dylib must be embedded and code-signed by a host app you own/control. It is not a standalone installable iOS app.
