@@ -88,3 +88,5 @@ jobs:
             build/exported-symbols.txt
           if-no-files-found: error
           retention-days: 30
+
+# Rebuild standalone Dylib on request (2026-12-31).
