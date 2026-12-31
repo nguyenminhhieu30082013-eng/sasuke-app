@@ -172,20 +172,42 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
         let bridgeScript = """
         (() => {
           const originalFetch = window.fetch.bind(window);
+          const post = (name, payload) => {
+            try {
+              const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers[name];
+              if (handler) handler.postMessage(payload);
+            } catch (_) {}
+          };
+
           window.fetch = function(input, init) {
+            let isVerifyRequest = false;
             try {
               const requestURL = typeof input === 'string' ? input : input.url;
               const path = new URL(requestURL, location.href).pathname;
-              if (path === '/api/verify' && init && typeof init.body === 'string') {
+              isVerifyRequest = path === '/api/verify';
+
+              if (isVerifyRequest && init && typeof init.body === 'string') {
                 const payload = JSON.parse(init.body);
-                if (payload.key && payload.deviceId && window.webkit && window.webkit.messageHandlers.silecCredentials) {
-                  window.webkit.messageHandlers.silecCredentials.postMessage({
-                    key: String(payload.key), deviceId: String(payload.deviceId)
+                if (payload.key && payload.deviceId) {
+                  post('silecCredentials', {
+                    key: String(payload.key),
+                    deviceId: String(payload.deviceId)
                   });
                 }
               }
             } catch (_) {}
-            return originalFetch(input, init);
+
+            const request = originalFetch(input, init);
+            if (isVerifyRequest) {
+              request.then(response => {
+                response.clone().json().then(payload => {
+                  if (response.ok && payload && payload.ok === true) {
+                    post('silecAuth', { ok: true });
+                  }
+                }).catch(() => {});
+              }).catch(() => {});
+            }
+            return request;
           };
         })();
         """
