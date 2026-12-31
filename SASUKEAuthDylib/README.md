@@ -1,15 +1,15 @@
-# Si Lếc Authentication Dylib (iOS arm64)
+# Tịnh Bất Lực Authentication Dylib (iOS arm64)
 
-This is the original SASUKE authentication dylib mechanism connected to the Si Lếc KEY service.
+This is the original SASUKE authentication dylib mechanism connected to the Tịnh Bất Lực KEY service.
 
-## Si Lếc Worker contract
+## Tịnh Bất Lực Worker contract
 
-- KEY page: https://seller-silec.hk5ypn8wvy-437.workers.dev/
+- KEY page: https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/
 - Verification endpoint: POST /api/verify
 - Request JSON: { "key": "...", "deviceId": "..." }
 - Success requires HTTP 200 and { "ok": true }.
 
-The hosted Si Lếc page reports its successful verification to the native bridge. The dylib independently verifies the same KEY/device pair with the Worker before releasing the host app.
+The hosted Tịnh Bất Lực page reports its successful verification to the native bridge. The dylib independently verifies the same KEY/device pair with the Worker before releasing the host app.
 
 ## Preserved SASUKE mechanism
 
