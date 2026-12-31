@@ -7,6 +7,7 @@ on:
       - 'Source-3105-app.zip'
       - 'SasukeDashboardView.swift'
       - 'sasuke_dashboard.html'
+      - 'SASUKEAuthDylib/**'
       - '.github/workflows/build-ipa.yml'
   workflow_dispatch:
 
@@ -408,6 +409,48 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist")" = "SASUKE"
           (cd build && /usr/bin/zip -qr SASUKE.ipa Payload)
           echo "ipa=build/SASUKE.ipa" >> "$GITHUB_OUTPUT"
+
+      - name: Embed and load SASUKE KEY authentication Dylib
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$(find build/Payload -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP"
+          EXECUTABLE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
+          EXECUTABLE="$APP/$EXECUTABLE_NAME"
+          test -s "$EXECUTABLE"
+
+          mkdir -p build/dylib
+          xcrun --sdk iphoneos clang -fobjc-arc -fmodules \
+            -target arm64-apple-ios15.0 -isysroot "$(xcrun --sdk iphoneos --show-sdk-path)" \
+            -c SASUKEAuthDylib/Sources/SASUKEAuthBootstrap.m \
+            -o build/dylib/TinhBatLucBootstrap.o
+          xcrun --sdk iphoneos swiftc -swift-version 5 -O -emit-library \
+            -module-name TinhBatLucAuth -target arm64-apple-ios15.0 \
+            -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" \
+            SASUKEAuthDylib/Sources/SASUKEAuth.swift build/dylib/TinhBatLucBootstrap.o \
+            -framework Foundation -framework UIKit -framework WebKit -framework Security \
+            -Xlinker -install_name -Xlinker '@executable_path/Frameworks/TinhBatLuc.dylib' \
+            -o build/dylib/TinhBatLuc.dylib
+          lipo build/dylib/TinhBatLuc.dylib -verify_arch arm64
+
+          mkdir -p "$APP/Frameworks"
+          cp build/dylib/TinhBatLuc.dylib "$APP/Frameworks/TinhBatLuc.dylib"
+          install_name_tool -add_load_dylib \
+            '@executable_path/Frameworks/TinhBatLuc.dylib' "$EXECUTABLE"
+
+          echo "---- Verify embedded authentication library ----"
+          test -s "$APP/Frameworks/TinhBatLuc.dylib"
+          otool -L "$EXECUTABLE" | grep -F '@executable_path/Frameworks/TinhBatLuc.dylib'
+          nm -gU "$APP/Frameworks/TinhBatLuc.dylib" | grep -E '_SASUKEAuth(Start|Stop|SetCompletion)        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SASUKE-unsigned-IPA
+          path: ${{ steps.build.outputs.ipa }}
+          if-no-files-found: error
+          retention-days: 7
+
+          echo "SASUKE KEY Dylib is embedded and referenced by the app executable."
 
       - name: Upload unsigned IPA
         if: success()
