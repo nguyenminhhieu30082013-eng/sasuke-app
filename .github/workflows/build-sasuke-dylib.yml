@@ -12,6 +12,11 @@ on:
 permissions:
   contents: read
 
+# Serialize Dylib builds; never cancel an active build when another commit is pushed.
+concurrency:
+  group: sasuke-auth-dylib-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-arm64:
     runs-on: macos-14
