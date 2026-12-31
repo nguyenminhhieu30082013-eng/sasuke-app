@@ -85,6 +85,7 @@ jobs:
           path: |
             build/TinhBatLuc.dylib
             build/TinhBatLuc.h
+            build/TinhBatLuc.plist
             build/TinhBatLuc-source.zip
             build/exported-symbols.txt
           if-no-files-found: error
