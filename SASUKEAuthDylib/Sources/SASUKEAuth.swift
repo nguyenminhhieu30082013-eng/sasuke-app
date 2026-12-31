@@ -219,19 +219,10 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
               }
             } catch (_) {}
 
-            const request = originalFetch(input, init);
-            if (isVerifyRequest) {
-              request.then(response => {
-                response.clone().json().then(payload => {
-                  if (response.ok && payload && payload.ok === true) {
-                    // Forward the exact successful Worker response to native.
-                    // Native must not issue a second /api/verify request.
-                    post('sasukeAuth', payload);
-                  }
-                }).catch(() => {});
-              }).catch(() => {});
-            }
-            return request;
+            // The page keeps its normal request and UI. Native receives the
+            // submitted credentials and performs its own authoritative HTTPS
+            // verification; this avoids racing the page's immediate redirect.
+            return originalFetch(input, init);
           };
         })();
         """
@@ -306,8 +297,61 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
     }
 
     func beginAuthentication() {
-        // Always show the KEY page on every app entry; never trust a cached session to bypass it.
         loadKeyPage()
+    }
+
+    private func verifyKeyWithWorker(key: String, deviceID: String) {
+        guard pendingCredentials?.key == key, pendingCredentials?.deviceID == deviceID else { return }
+        statusLabel.text = "Đang xác thực KEY với máy chủ..."
+        guard let url = URL(string: sasukeWorker.absoluteString + "api/verify") else {
+            statusLabel.text = "Địa chỉ máy chủ KEY không hợp lệ."
+            return
+        }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 30)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["key": key, "deviceId": deviceID])
+        URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
+            guard let self else { return }
+            DispatchQueue.main.async {
+                guard self.pendingCredentials?.key == key,
+                      self.pendingCredentials?.deviceID == deviceID else { return }
+                guard error == nil,
+                      let http = response as? HTTPURLResponse,
+                      (200...299).contains(http.statusCode),
+                      let data,
+                      let payload = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      payload["ok"] as? Bool == true else {
+                    self.statusLabel.text = "KEY không hợp lệ hoặc máy chủ không phản hồi. Vui lòng kiểm tra lại."
+                    return
+                }
+
+                let defaults = UserDefaults.standard
+                let expiryValue = (payload["keyExpiresAt"] as? NSNumber)
+                    ?? (payload["expiresAt"] as? NSNumber)
+                let unlimited = payload["unlimited"] as? Bool == true
+                if let rawExpiry = expiryValue?.doubleValue, rawExpiry > 0 {
+                    // Worker returns Unix milliseconds. Convert to seconds for Date.
+                    let expirySeconds = rawExpiry > 10_000_000_000 ? rawExpiry / 1000.0 : rawExpiry
+                    guard expirySeconds > Date().timeIntervalSince1970 else {
+                        self.statusLabel.text = "KEY đã hết hạn."
+                        return
+                    }
+                    defaults.set(expirySeconds, forKey: sasukeExpiryDefaultsKey)
+                    defaults.set(false, forKey: "sasuke.key.unlimited")
+                } else if unlimited {
+                    defaults.removeObject(forKey: sasukeExpiryDefaultsKey)
+                    defaults.set(true, forKey: "sasuke.key.unlimited")
+                } else {
+                    self.statusLabel.text = "Máy chủ không trả về thời hạn KEY hợp lệ."
+                    return
+                }
+
+                SASUKEKeychain.saveRememberedKey(key)
+                self.statusLabel.text = "Xác thực KEY Tịnh Bất Lực thành công."
+                SASUKEAuthCoordinator.shared.finish(success: true)
+            }
+        }.resume()
     }
 
     private func loadKeyPage() {
@@ -331,31 +375,8 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
                   let deviceID = body["deviceId"] as? String,
                   deviceID.range(of: "^[a-fA-F0-9]{48,128}$", options: .regularExpression) != nil else { return }
             pendingCredentials = (key, deviceID)
-            SASUKEKeychain.saveRememberedKey(key)
+            verifyKeyWithWorker(key: key, deviceID: deviceID)
             return
-        }
-
-        // The hosted page has already received the HTTPS Worker response.
-        // Consume that same response rather than verifying the same KEY twice.
-        if message.name == "sasukeAuth",
-           let payload = message.body as? [String: Any],
-           payload["ok"] as? Bool == true {
-            let defaults = UserDefaults.standard
-            let unlimited = payload["unlimited"] as? Bool == true
-            let expiryValue = (payload["keyExpiresAt"] as? NSNumber)
-                ?? (payload["expiresAt"] as? NSNumber)
-            if let keyExpiry = expiryValue, keyExpiry.doubleValue > 0 {
-                defaults.set(keyExpiry.doubleValue / 1000.0, forKey: sasukeExpiryDefaultsKey)
-                defaults.set(false, forKey: "sasuke.key.unlimited")
-            } else if unlimited {
-                defaults.removeObject(forKey: sasukeExpiryDefaultsKey)
-                defaults.set(true, forKey: "sasuke.key.unlimited")
-            } else {
-                defaults.removeObject(forKey: sasukeExpiryDefaultsKey)
-                defaults.set(false, forKey: "sasuke.key.unlimited")
-            }
-            statusLabel.text = "Xác thực KEY Tịnh Bất Lực thành công."
-            SASUKEAuthCoordinator.shared.finish(success: true)
         }
     }
 
