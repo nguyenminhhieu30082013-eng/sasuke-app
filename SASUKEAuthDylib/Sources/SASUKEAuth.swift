@@ -94,6 +94,22 @@ private final class SASUKEAuthCoordinator {
     func start() {
         hasHandledInitialActivation = true
         guard overlayWindow == nil else { return }
+
+        // A successfully verified KEY stays valid locally until the key's own
+        // expiry (not the short-lived native-session token expiry).
+        let defaults = UserDefaults.standard
+        if defaults.bool(forKey: "sasuke.key.unlimited") {
+            NSLog("[TinhBatLucAuth] Unlimited KEY already verified; skipping KEY gate")
+            return
+        }
+        let expiry = defaults.double(forKey: sasukeExpiryDefaultsKey)
+        if expiry > Date().timeIntervalSince1970 {
+            NSLog("[TinhBatLucAuth] Verified KEY remains valid; skipping KEY gate")
+            return
+        }
+        defaults.removeObject(forKey: sasukeExpiryDefaultsKey)
+        defaults.set(false, forKey: "sasuke.key.unlimited")
+
         let activeScene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
             .first(where: { $0.activationState == .foregroundActive })
@@ -343,8 +359,14 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
                     self.pendingCredentials = nil
                     return
                 }
-                if let expiry = payload?["expiresAt"] as? NSNumber {
-                    UserDefaults.standard.set(expiry.doubleValue, forKey: sasukeExpiryDefaultsKey)
+                let defaults = UserDefaults.standard
+                let unlimited = payload?["unlimited"] as? Bool == true
+                defaults.set(unlimited, forKey: "sasuke.key.unlimited")
+                if let keyExpiry = payload?["keyExpiresAt"] as? NSNumber {
+                    // Worker timestamps are milliseconds since Unix epoch.
+                    defaults.set(keyExpiry.doubleValue / 1000.0, forKey: sasukeExpiryDefaultsKey)
+                } else {
+                    defaults.removeObject(forKey: sasukeExpiryDefaultsKey)
                 }
                 self.statusLabel.text = "Xác thực KEY Tịnh Bất Lực thành công."
                 SASUKEAuthCoordinator.shared.finish(success: true)
