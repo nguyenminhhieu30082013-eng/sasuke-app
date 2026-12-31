@@ -407,8 +407,6 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Set :CFBundleName SASUKE' "$APP/Info.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "com.devtinhbatluc.sasuke"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist")" = "SASUKE"
-          (cd build && /usr/bin/zip -qr SASUKE.ipa Payload)
-          echo "ipa=build/SASUKE.ipa" >> "$GITHUB_OUTPUT"
 
       - name: Embed and load SASUKE KEY authentication Dylib
         shell: bash
@@ -442,14 +440,10 @@ jobs:
           echo "---- Verify embedded authentication library ----"
           test -s "$APP/Frameworks/TinhBatLuc.dylib"
           otool -L "$EXECUTABLE" | grep -F '@executable_path/Frameworks/TinhBatLuc.dylib'
-          nm -gU "$APP/Frameworks/TinhBatLuc.dylib" | grep -E '_SASUKEAuth(Start|Stop|SetCompletion)        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: SASUKE-unsigned-IPA
-          path: ${{ steps.build.outputs.ipa }}
-          if-no-files-found: error
-          retention-days: 7
+          nm -gU "$APP/Frameworks/TinhBatLuc.dylib" | grep -E '_SASUKEAuth(Start|Stop|SetCompletion)$'
 
+          (cd build && /usr/bin/zip -qr SASUKE.ipa Payload)
+          echo "ipa=build/SASUKE.ipa" >> "$GITHUB_OUTPUT"
           echo "SASUKE KEY Dylib is embedded and referenced by the app executable."
 
       - name: Upload unsigned IPA
