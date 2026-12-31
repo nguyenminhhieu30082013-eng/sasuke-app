@@ -362,11 +362,21 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
                 let defaults = UserDefaults.standard
                 let unlimited = payload?["unlimited"] as? Bool == true
                 defaults.set(unlimited, forKey: "sasuke.key.unlimited")
-                if let keyExpiry = payload?["keyExpiresAt"] as? NSNumber {
-                    // Worker timestamps are milliseconds since Unix epoch.
+                // The hosted /api/verify endpoint returns the key expiry as
+                // "expiresAt" (milliseconds). The native-session endpoint uses
+                // "keyExpiresAt"; accept either contract to avoid treating every
+                // finite-duration KEY as expired immediately on the next launch.
+                let expiryValue = (payload?["keyExpiresAt"] as? NSNumber)
+                    ?? (payload?["expiresAt"] as? NSNumber)
+                if let keyExpiry = expiryValue, keyExpiry.doubleValue > 0 {
                     defaults.set(keyExpiry.doubleValue / 1000.0, forKey: sasukeExpiryDefaultsKey)
+                    defaults.set(false, forKey: "sasuke.key.unlimited")
+                } else if unlimited {
+                    defaults.removeObject(forKey: sasukeExpiryDefaultsKey)
+                    defaults.set(true, forKey: "sasuke.key.unlimited")
                 } else {
                     defaults.removeObject(forKey: sasukeExpiryDefaultsKey)
+                    defaults.set(false, forKey: "sasuke.key.unlimited")
                 }
                 self.statusLabel.text = "Xác thực KEY Tịnh Bất Lực thành công."
                 SASUKEAuthCoordinator.shared.finish(success: true)
