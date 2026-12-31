@@ -4,7 +4,7 @@ import WebKit
 import Security
 
 // KEY strings are generated and validated by the existing Worker; no local hard-coded key format.
-private let sasukeWorker = URL(string: "https://seller-silec.hk5ypn8wvy-437.workers.dev/")!
+private let sasukeWorker = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev/")!
 private let sasukeKeychainService = "com.sasuke.key-auth"
 private let sasukeKeychainAccount = "verified-key"
 private let sasukeRememberedKeyAccount = "remembered-key"
@@ -161,7 +161,7 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
         super.viewDidLoad()
         view.backgroundColor = UIColor(red: 0.035, green: 0.04, blue: 0.055, alpha: 1)
 
-        statusLabel.text = "Xác thực KEY · Tịnh Bất Lực"
+        statusLabel.text = "SASUKE · XÁC THỰC KEY"
         statusLabel.textColor = .white
         statusLabel.font = .systemFont(ofSize: 13, weight: .medium)
         statusLabel.numberOfLines = 2
@@ -189,7 +189,7 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
               if (isVerifyRequest && init && typeof init.body === 'string') {
                 const payload = JSON.parse(init.body);
                 if (payload.key && payload.deviceId) {
-                  post('silecCredentials', {
+                  post('sasukeCredentials', {
                     key: String(payload.key),
                     deviceId: String(payload.deviceId)
                   });
@@ -202,7 +202,7 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
               request.then(response => {
                 response.clone().json().then(payload => {
                   if (response.ok && payload && payload.ok === true) {
-                    post('silecAuth', { ok: true });
+                    post('sasukeAuth', { ok: true });
                   }
                 }).catch(() => {});
               }).catch(() => {});
@@ -246,8 +246,8 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
             ))
         }
 
-        contentController.add(self, name: "silecCredentials")
-        contentController.add(self, name: "silecAuth")
+        contentController.add(self, name: "sasukeCredentials")
+        contentController.add(self, name: "sasukeAuth")
 
         let configuration = WKWebViewConfiguration()
         configuration.userContentController = contentController
@@ -258,14 +258,10 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
         webView.backgroundColor = view.backgroundColor
         webView.scrollView.backgroundColor = view.backgroundColor
 
-        view.addSubview(statusLabel)
+        // Show the original hosted KEY page edge-to-edge without a native header.
         view.addSubview(webView)
         NSLayoutConstraint.activate([
-            statusLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
-            statusLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
-            statusLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
-            statusLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 28),
-            webView.topAnchor.constraint(equalTo: statusLabel.bottomAnchor, constant: 8),
+            webView.topAnchor.constraint(equalTo: view.topAnchor),
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
@@ -292,7 +288,7 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        if message.name == "silecCredentials" {
+        if message.name == "sasukeCredentials" {
             guard let body = message.body as? [String: Any],
                   let key = body["key"] as? String, !key.isEmpty,
                   let deviceID = body["deviceId"] as? String,
@@ -303,11 +299,11 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
             return
         }
 
-        if message.name == "silecAuth",
+        if message.name == "sasukeAuth",
            let body = message.body as? [String: Any],
            body["ok"] as? Bool == true {
             pendingPageSuccess = true
-            statusLabel.text = "Si Lếc đã chấp nhận KEY. Đang xác nhận lại..."
+            statusLabel.text = "Tịnh Bất Lực đã chấp nhận KEY. Đang xác nhận lại..."
             verifyNativeSession()
         }
     }
@@ -334,7 +330,7 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
                 self.verificationInProgress = false
                 guard status == 200, payload?["ok"] as? Bool == true else {
                     self.statusLabel.text = (payload?["message"] as? String)
-                        ?? (error == nil ? "Si Lếc chưa xác nhận được KEY (HTTP \(status)). Vui lòng thử lại." : "Không kết nối được máy chủ Si Lếc.")
+                        ?? (error == nil ? "Tịnh Bất Lực chưa xác nhận được KEY (HTTP \(status)). Vui lòng thử lại." : "Không kết nối được máy chủ Tịnh Bất Lực.")
                     self.pendingPageSuccess = false
                     self.pendingCredentials = nil
                     return
@@ -342,7 +338,7 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
                 if let expiry = payload?["expiresAt"] as? NSNumber {
                     UserDefaults.standard.set(expiry.doubleValue, forKey: sasukeExpiryDefaultsKey)
                 }
-                self.statusLabel.text = "Xác thực KEY Si Lếc thành công."
+                self.statusLabel.text = "Xác thực KEY Tịnh Bất Lực thành công."
                 SASUKEAuthCoordinator.shared.finish(success: true)
             }
         }.resume()
