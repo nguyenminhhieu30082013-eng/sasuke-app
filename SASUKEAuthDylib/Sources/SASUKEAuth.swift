@@ -139,12 +139,20 @@ private final class SASUKEAuthCoordinator {
     }
 
     func finish(success: Bool) {
+        // Fail closed: a failed or indeterminate verification must never dismiss
+        // the authentication window or reveal the host IPA.
+        guard success else {
+            NSLog("[TinhBatLucAuth] Verification did not succeed; keeping host app blocked")
+            sasukeCompletion?(0)
+            return
+        }
+
         NotificationCenter.default.post(
             name: Notification.Name("SASUKEAuthDidFinish"),
             object: nil,
-            userInfo: ["success": success]
+            userInfo: ["success": true]
         )
-        sasukeCompletion?(success ? 1 : 0)
+        sasukeCompletion?(1)
         stop()
     }
 }
