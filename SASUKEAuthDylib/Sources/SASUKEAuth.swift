@@ -284,11 +284,24 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
 
         // Show the original hosted KEY page edge-to-edge without a native header.
         view.addSubview(webView)
+        statusLabel.textColor = .white
+        statusLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        statusLabel.textAlignment = .center
+        statusLabel.numberOfLines = 0
+        statusLabel.backgroundColor = UIColor(red: 0.07, green: 0.035, blue: 0.12, alpha: 0.94)
+        statusLabel.layer.cornerRadius = 10
+        statusLabel.layer.masksToBounds = true
+        statusLabel.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(statusLabel)
         NSLayoutConstraint.activate([
             webView.topAnchor.constraint(equalTo: view.topAnchor),
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            statusLabel.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 14),
+            statusLabel.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -14),
+            statusLabel.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10),
+            statusLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 28)
         ])
     }
 
