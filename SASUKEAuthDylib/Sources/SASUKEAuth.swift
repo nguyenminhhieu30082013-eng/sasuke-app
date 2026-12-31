@@ -37,7 +37,8 @@ private final class SASUKEAuthCoordinator {
     private var sceneRetryCount = 0
     private var lifecycleObservers: [NSObjectProtocol] = []
     private var hasHandledInitialActivation = false
-    private let backgroundTimestampKey = "sasuke.auth.background.timestamp"
+    private var expiryWorkItem: DispatchWorkItem?
+    private let targetBundleIdentifier = "com.apple.mobile.tinhbatlucdev"
 
     private init() {
         let center = NotificationCenter.default
@@ -63,50 +64,49 @@ private final class SASUKEAuthCoordinator {
         })
     }
 
-    private func recordBackgroundTime() {
-        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: backgroundTimestampKey)
-    }
+    private func recordBackgroundTime() {}
 
     private func handleForegroundActivation() {
-        // The first activation is covered by the launch/bootstrap start.
-        // Subsequent resumes only reopen the KEY gate after 60 seconds in background.
-        guard hasHandledInitialActivation else {
-            hasHandledInitialActivation = true
-            if overlayWindow == nil { start() }
-            return
-        }
+        hasHandledInitialActivation = true
+        // Re-check the actual KEY expiry on every foreground activation.
+        start()
+    }
 
-        let defaults = UserDefaults.standard
-        guard let backgroundTime = defaults.object(forKey: backgroundTimestampKey) as? TimeInterval else {
-            return
+    private func scheduleExpiryGate(at expiry: TimeInterval) {
+        expiryWorkItem?.cancel()
+        let delay = max(0, expiry - Date().timeIntervalSince1970)
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            NSLog("[TinhBatLucAuth] KEY expiry reached; locking target app")
+            self.start()
         }
-        defaults.removeObject(forKey: backgroundTimestampKey)
-
-        let elapsed = Date().timeIntervalSince1970 - backgroundTime
-        if elapsed >= 60 {
-            NSLog("[TinhBatLucAuth] Background timeout reached (%.1f s); requiring KEY again", elapsed)
-            start()
-        } else {
-            NSLog("[TinhBatLucAuth] Background duration %.1f s; keeping current KEY session", elapsed)
-        }
+        expiryWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     func start() {
         hasHandledInitialActivation = true
+        guard Bundle.main.bundleIdentifier == targetBundleIdentifier else {
+            NSLog("[TinhBatLucAuth] Ignoring non-target bundle: %@", Bundle.main.bundleIdentifier ?? "(nil)")
+            return
+        }
         guard overlayWindow == nil else { return }
 
-        // A successfully verified KEY stays valid locally until the key's own
-        // expiry (not the short-lived native-session token expiry).
+        // A verified KEY is accepted only until its server-provided expiry.
         let defaults = UserDefaults.standard
         if defaults.bool(forKey: "sasuke.key.unlimited") {
+            expiryWorkItem?.cancel()
             NSLog("[TinhBatLucAuth] Unlimited KEY already verified; skipping KEY gate")
             return
         }
         let expiry = defaults.double(forKey: sasukeExpiryDefaultsKey)
         if expiry > Date().timeIntervalSince1970 {
-            NSLog("[TinhBatLucAuth] Verified KEY remains valid; skipping KEY gate")
+            scheduleExpiryGate(at: expiry)
+            NSLog("[TinhBatLucAuth] Verified KEY remains valid; expiry gate scheduled")
             return
         }
+        expiryWorkItem?.cancel()
+        expiryWorkItem = nil
         defaults.removeObject(forKey: sasukeExpiryDefaultsKey)
         defaults.set(false, forKey: "sasuke.key.unlimited")
 
@@ -163,6 +163,15 @@ private final class SASUKEAuthCoordinator {
             return
         }
 
+        let defaults = UserDefaults.standard
+        let expiry = defaults.double(forKey: sasukeExpiryDefaultsKey)
+        if expiry > Date().timeIntervalSince1970 {
+            scheduleExpiryGate(at: expiry)
+        } else if !defaults.bool(forKey: "sasuke.key.unlimited") {
+            NSLog("[TinhBatLucAuth] Successful response had no active expiry; refusing to leave gate unlocked")
+            sasukeCompletion?(0)
+            return
+        }
         NotificationCenter.default.post(
             name: Notification.Name("SASUKEAuthDidFinish"),
             object: nil,
@@ -183,7 +192,7 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
         super.viewDidLoad()
         view.backgroundColor = UIColor(red: 0.035, green: 0.04, blue: 0.055, alpha: 1)
 
-        statusLabel.text = "SASUKE · XÁC THỰC KEY"
+        statusLabel.text = "TINH BAT LUC · XÁC THỰC KEY"
         statusLabel.textColor = .white
         statusLabel.font = .systemFont(ofSize: 13, weight: .medium)
         statusLabel.numberOfLines = 2
