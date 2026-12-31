@@ -312,7 +312,7 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
     private func verifyKeyWithWorker(key: String, deviceID: String) {
         guard pendingCredentials?.key == key, pendingCredentials?.deviceID == deviceID else { return }
         statusLabel.text = "Đang xác thực KEY với máy chủ..."
-        guard let url = URL(string: sasukeWorker.absoluteString + "api/verify") else {
+        guard let url = URL(string: sasukeWorker.absoluteString + "api/native/verify") else {
             statusLabel.text = "Địa chỉ máy chủ KEY không hợp lệ."
             return
         }
