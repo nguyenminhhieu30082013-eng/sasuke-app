@@ -75,6 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           cp SASUKEAuthDylib/Include/SASUKEAuth.h build/TinhBatLuc.h
+          cp SASUKEAuthDylib/Packaging/TinhBatLuc.plist build/TinhBatLuc.plist
           ditto -c -k --sequesterRsrc --keepParent SASUKEAuthDylib build/TinhBatLuc-source.zip
 
       - name: Upload branded Dylib artifacts
