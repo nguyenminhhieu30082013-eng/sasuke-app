@@ -178,8 +178,6 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
     private let statusLabel = UILabel()
     private var webView: WKWebView!
     private var pendingCredentials: (key: String, deviceID: String)?
-    private var pendingPageSuccess = false
-    private var verificationInProgress = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -226,7 +224,9 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
               request.then(response => {
                 response.clone().json().then(payload => {
                   if (response.ok && payload && payload.ok === true) {
-                    post('sasukeAuth', { ok: true });
+                    // Forward the exact successful Worker response to native.
+                    // Native must not issue a second /api/verify request.
+                    post('sasukeAuth', payload);
                   }
                 }).catch(() => {});
               }).catch(() => {});
@@ -319,70 +319,33 @@ private final class SASUKEAuthViewController: UIViewController, WKNavigationDele
                   deviceID.range(of: "^[a-fA-F0-9]{48,128}$", options: .regularExpression) != nil else { return }
             pendingCredentials = (key, deviceID)
             SASUKEKeychain.saveRememberedKey(key)
-            if pendingPageSuccess { verifyNativeSession() }
             return
         }
 
+        // The hosted page has already received the HTTPS Worker response.
+        // Consume that same response rather than verifying the same KEY twice.
         if message.name == "sasukeAuth",
-           let body = message.body as? [String: Any],
-           body["ok"] as? Bool == true {
-            pendingPageSuccess = true
-            statusLabel.text = "Tịnh Bất Lực đã chấp nhận KEY. Đang xác nhận lại..."
-            verifyNativeSession()
+           let payload = message.body as? [String: Any],
+           payload["ok"] as? Bool == true {
+            let defaults = UserDefaults.standard
+            let unlimited = payload["unlimited"] as? Bool == true
+            let expiryValue = (payload["keyExpiresAt"] as? NSNumber)
+                ?? (payload["expiresAt"] as? NSNumber)
+            if let keyExpiry = expiryValue, keyExpiry.doubleValue > 0 {
+                defaults.set(keyExpiry.doubleValue / 1000.0, forKey: sasukeExpiryDefaultsKey)
+                defaults.set(false, forKey: "sasuke.key.unlimited")
+            } else if unlimited {
+                defaults.removeObject(forKey: sasukeExpiryDefaultsKey)
+                defaults.set(true, forKey: "sasuke.key.unlimited")
+            } else {
+                defaults.removeObject(forKey: sasukeExpiryDefaultsKey)
+                defaults.set(false, forKey: "sasuke.key.unlimited")
+            }
+            statusLabel.text = "Xác thực KEY Tịnh Bất Lực thành công."
+            SASUKEAuthCoordinator.shared.finish(success: true)
         }
     }
 
-    private func verifyNativeSession() {
-        guard pendingPageSuccess, !verificationInProgress,
-              let credentials = pendingCredentials else { return }
-        verificationInProgress = true
-
-        var request = URLRequest(url: sasukeWorker.appendingPathComponent("api/verify"))
-        request.httpMethod = "POST"
-        request.timeoutInterval = 20
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try? JSONSerialization.data(withJSONObject: [
-            "key": credentials.key,
-            "deviceId": credentials.deviceID
-        ])
-
-        URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            let payload = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-            DispatchQueue.main.async {
-                guard let self else { return }
-                self.verificationInProgress = false
-                guard status == 200, payload?["ok"] as? Bool == true else {
-                    self.statusLabel.text = (payload?["message"] as? String)
-                        ?? (error == nil ? "Tịnh Bất Lực chưa xác nhận được KEY (HTTP \(status)). Vui lòng thử lại." : "Không kết nối được máy chủ Tịnh Bất Lực.")
-                    self.pendingPageSuccess = false
-                    self.pendingCredentials = nil
-                    return
-                }
-                let defaults = UserDefaults.standard
-                let unlimited = payload?["unlimited"] as? Bool == true
-                defaults.set(unlimited, forKey: "sasuke.key.unlimited")
-                // The hosted /api/verify endpoint returns the key expiry as
-                // "expiresAt" (milliseconds). The native-session endpoint uses
-                // "keyExpiresAt"; accept either contract to avoid treating every
-                // finite-duration KEY as expired immediately on the next launch.
-                let expiryValue = (payload?["keyExpiresAt"] as? NSNumber)
-                    ?? (payload?["expiresAt"] as? NSNumber)
-                if let keyExpiry = expiryValue, keyExpiry.doubleValue > 0 {
-                    defaults.set(keyExpiry.doubleValue / 1000.0, forKey: sasukeExpiryDefaultsKey)
-                    defaults.set(false, forKey: "sasuke.key.unlimited")
-                } else if unlimited {
-                    defaults.removeObject(forKey: sasukeExpiryDefaultsKey)
-                    defaults.set(true, forKey: "sasuke.key.unlimited")
-                } else {
-                    defaults.removeObject(forKey: sasukeExpiryDefaultsKey)
-                    defaults.set(false, forKey: "sasuke.key.unlimited")
-                }
-                self.statusLabel.text = "Xác thực KEY Tịnh Bất Lực thành công."
-                SASUKEAuthCoordinator.shared.finish(success: true)
-            }
-        }.resume()
-    }
 
 }
 
